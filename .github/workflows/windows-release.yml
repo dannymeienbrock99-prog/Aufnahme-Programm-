@@ -12,6 +12,10 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [project, offline-45.2.3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +23,9 @@ jobs:
           node-version: 22
       - name: Install Electron
         run: npm install --no-audit --no-fund
+      - name: Use the runtime supplied in the offline Windows bundle
+        if: matrix.runtime == 'offline-45.2.3'
+        run: npm install --no-save --no-audit --no-fund electron@45.2.3
       - name: Build Windows installer
         run: npm run pack:win
       - name: Check installed scenes and recording
@@ -30,6 +37,7 @@ jobs:
           $proc = Start-Process -FilePath $installer.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS',('/DIR="' + $installed + '"')) -WindowStyle Hidden -PassThru -Wait
           if ($proc.ExitCode -ne 0) { throw 'Installation fehlgeschlagen' }
           $env:CAPTURE_QA_APP = Join-Path $installed 'runtime/resources/app'
+          Get-FileHash (Join-Path $installed 'runtime/CaptureStudioRuntime.exe') | Select-Object -ExpandProperty Hash
           $env:CAPTURE_QA_DIR = Join-Path $env:RUNNER_TEMP 'BattoQAResults'
           New-Item $env:CAPTURE_QA_DIR -ItemType Directory -Force | Out-Null
           $exe = (Resolve-Path 'node_modules/electron/dist/electron.exe').Path
@@ -44,6 +52,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item docs/README-Installieren.txt release/desktop/Start.txt
       - uses: actions/upload-artifact@v4
+        if: matrix.runtime == 'project'
         with:
           name: Crazy_Batto_Capture_Studio_PC
           path: |
