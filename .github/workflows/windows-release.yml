@@ -50,6 +50,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Crazy_Batto_Capture_Studio_Complete
-          path: ${{ runner.temp }}/Crazy_Batto_Capture_Studio_Complete.zip
+          path: ${{ runner.temp }}/Crazy_Batto_Capture_Studio_Complete/**
           if-no-files-found: error
           retention-days: 30
