@@ -4,7 +4,7 @@ Windows Aufnahmeoberfläche mit OBS-Anbindung, Android-Fernbedienung und Stream-
 
 ## Release-Paket
 
-Die gebauten Android- und Stream-Deck-Dateien liegen zusätzlich einzeln in `downloads`. `scripts/make-release-zip.ps1` bündelt Windows-Setup, Handy-App, Plugin und Quellcode in eine ZIP. Beim Setup kann der Zielordner gewählt und die EULA bestätigt werden.
+Das vollständige Windows-Paket wird im GitHub-Actions-Lauf „Build Windows bundle“ als ZIP bereitgestellt. Es enthält Windows-Installer, Android-App, Stream-Deck-Plugin und Quellcode. Der NSIS-Installer enthält die Anwendung vollständig und benötigt keinen separaten Laufzeitordner.
 
 Für den Windows-Build auf diesem Rechner:
 

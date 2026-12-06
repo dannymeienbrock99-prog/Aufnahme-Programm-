@@ -42,6 +42,8 @@ Copy-Item -LiteralPath (Join-Path $RuntimeRoot 'Batto 3-in-1.exe') -Destination 
 Copy-Item -LiteralPath (Join-Path $RuntimeRoot 'locales') -Destination $runtime -Recurse
 New-Item -ItemType Directory -Force -Path (Join-Path $runtime 'resources\app') | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'src') -Destination (Join-Path $runtime 'resources\app') -Recurse
+$mainEntry = Join-Path $runtime 'resources\app\src\main\main.cjs'
+if (-not (Test-Path -LiteralPath $mainEntry -PathType Leaf)) { throw "Packaged Electron entrypoint missing: $mainEntry" }
 Copy-Item -LiteralPath (Join-Path $root 'assets') -Destination (Join-Path $runtime 'resources\app') -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'LICENSES') -Destination (Join-Path $runtime 'resources\app') -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'package.json') -Destination (Join-Path $runtime 'resources\app\package.json')

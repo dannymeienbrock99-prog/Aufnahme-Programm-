@@ -152,7 +152,14 @@ internal sealed class SetupForm : Form
         {
             dialog.Description = "Installationsordner auswählen";
             dialog.SelectedPath = Directory.Exists(location.Text) ? location.Text : Path.GetDirectoryName(location.Text);
-            if (dialog.ShowDialog(this) == DialogResult.OK) location.Text = Path.Combine(dialog.SelectedPath, Product);
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                string selected = dialog.SelectedPath;
+                string selectedName = Path.GetFileName(selected.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                location.Text = selectedName.Equals(Product, StringComparison.OrdinalIgnoreCase)
+                    ? selected
+                    : Path.Combine(selected, Product);
+            }
         }
     }
 
@@ -168,7 +175,8 @@ internal sealed class SetupForm : Form
             return;
         }
         string appExe = Path.Combine(destination, "Crazy_Batto Capture Studio.exe");
-        if (!File.Exists(Path.Combine(source, "runtime", "CaptureStudioRuntime.exe")) || !File.Exists(appExe) && !File.Exists(Path.Combine(source, "Crazy_Batto Capture Studio.exe")))
+        string sourceMain = Path.Combine(source, "runtime", "resources", "app", "src", "main", "main.cjs");
+        if (!File.Exists(Path.Combine(source, "runtime", "CaptureStudioRuntime.exe")) || !File.Exists(sourceMain) || (!File.Exists(appExe) && !File.Exists(Path.Combine(source, "Crazy_Batto Capture Studio.exe"))))
         {
             MessageBox.Show(this, "Die Installationsdateien im ZIP sind unvollständig.", Product, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
@@ -178,6 +186,8 @@ internal sealed class SetupForm : Form
             install.Enabled = false;
             Cursor = Cursors.WaitCursor;
             CopyTree(source, destination);
+            string installedMain = Path.Combine(destination, "runtime", "resources", "app", "src", "main", "main.cjs");
+            if (!File.Exists(installedMain)) throw new FileNotFoundException("Die zentrale Programmdatei main.cjs fehlt nach dem Kopieren. Bitte entpacke die ZIP vollständig und starte das Setup erneut.", installedMain);
             string uninstaller = Path.Combine(destination, "Uninstall Crazy_Batto Capture Studio.exe");
             File.Copy(Application.ExecutablePath, uninstaller, true);
             if (desktop.Checked) CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Product + ".lnk"), appExe, destination, Path.Combine(destination, "assets", "brand.ico"));
