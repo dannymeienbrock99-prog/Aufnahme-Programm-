@@ -11,37 +11,38 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 18
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+      - name: Install Electron
         run: npm install --no-audit --no-fund
       - name: Build Windows installer
-        run: npm run pack:win -- --publish never
-      - name: Package PC-only ZIP
+        run: npm run pack:win
+      - name: Check installed scenes and recording
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = Get-ChildItem -LiteralPath 'release' -Filter '*Setup*.exe' -File | Select-Object -First 1
-          if (-not $installer) { throw 'Windows installer was not produced.' }
-          $staging = Join-Path $env:RUNNER_TEMP 'Crazy_Batto_Capture_Studio_PC'
-          if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
-          $pc = Join-Path $staging 'PC'
-          New-Item -ItemType Directory -Force -Path $pc | Out-Null
-          Copy-Item -LiteralPath $installer.FullName -Destination $pc
-          Copy-Item -LiteralPath 'docs/README-Installieren.txt' -Destination (Join-Path $staging 'README.txt')
-          $zip = Join-Path $env:RUNNER_TEMP 'Crazy_Batto_Capture_Studio_PC.zip'
-          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
-          Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $zip -CompressionLevel Optimal
-          if ((Get-Item -LiteralPath $zip).Length -lt 10000000) { throw 'The Windows PC ZIP is unexpectedly small.' }
-      - name: Upload PC-only ZIP
-        uses: actions/upload-artifact@v4
+          $installer = Get-ChildItem release/desktop/*_Setup.exe -File | Select-Object -First 1
+          $installed = Join-Path $env:RUNNER_TEMP 'BattoRecordingQA'
+          $proc = Start-Process -FilePath $installer.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS',('/DIR="' + $installed + '"')) -WindowStyle Hidden -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw 'Installation fehlgeschlagen' }
+          $env:CAPTURE_QA_APP = Join-Path $installed 'runtime/resources/app'
+          $env:CAPTURE_QA_DIR = Join-Path $env:RUNNER_TEMP 'BattoQAResults'
+          New-Item $env:CAPTURE_QA_DIR -ItemType Directory -Force | Out-Null
+          $exe = (Resolve-Path 'node_modules/electron/dist/electron.exe').Path
+          $p = Start-Process -FilePath $exe -ArgumentList 'scripts/verify-scenes.cjs' -WorkingDirectory (Get-Location).Path -WindowStyle Hidden -PassThru -Wait
+          $logs = @(Get-ChildItem $env:CAPTURE_QA_DIR -Filter result.txt -Recurse)
+          foreach ($log in $logs) { Get-Content -LiteralPath $log.FullName -Encoding utf8 }
+          if ($p.ExitCode -ne 0 -or $logs.Count -ne 1 -or (Get-Content $logs[0].FullName -Tail 1) -ne 'PASS') { throw ('Szenentest fehlgeschlagen. Exit ' + $p.ExitCode) }
+      - name: Pack PC ZIP
+        run: npm run pack:release-zip
+      - uses: actions/upload-artifact@v4
         with:
           name: Crazy_Batto_Capture_Studio_PC
-          path: ${{ runner.temp }}/Crazy_Batto_Capture_Studio_PC.zip
+          path: release/desktop/*_Setup.exe
           if-no-files-found: error
           retention-days: 30
+

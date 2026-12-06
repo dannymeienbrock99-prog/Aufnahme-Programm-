@@ -1,13 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
-
+const invoke = channel => (...args) => ipcRenderer.invoke(channel, ...args);
 contextBridge.exposeInMainWorld('capture', {
-  getSettings: () => ipcRenderer.invoke('settings:get'),
-  saveSettings: (value) => ipcRenderer.invoke('settings:save', value),
-  getSources: () => ipcRenderer.invoke('capture:sources'),
-  selectSource: (sourceId) => ipcRenderer.invoke('capture:select-source', sourceId),
-  chooseOutputFolder: () => ipcRenderer.invoke('capture:choose-folder'),
-  startFile: (value) => ipcRenderer.invoke('capture:start-file', value),
-  writeChunk: (chunk) => ipcRenderer.invoke('capture:write-chunk', chunk),
-  finishFile: () => ipcRenderer.invoke('capture:finish-file'),
-  openFolder: (folder) => ipcRenderer.invoke('capture:open-folder', folder)
+  load: invoke('studio:load'), save: invoke('studio:save'), sources: invoke('capture:sources'),
+  chooseMedia: invoke('studio:media'), chooseFolder: invoke('capture:choose-folder'),
+  openFolder: invoke('capture:open-folder'), startFile: invoke('capture:start-file'),
+  writeChunk: invoke('capture:chunk'), finishFile: invoke('capture:finish'),
+  onClosing: fn => { ipcRenderer.once('studio:closing', () => fn()); },
+  readyToClose: invoke('studio:ready-to-close')
 });
+

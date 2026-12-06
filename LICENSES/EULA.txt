@@ -1,5 +1,5 @@
 CRAZY_BATTO CAPTURE STUDIO — NUTZUNGSBEDINGUNGEN
-Windows-PC-Version 0.2.0
+Windows-PC-Version 0.3.0
 
 Bitte lies diese Bedingungen vor der Installation. Wenn du nicht zustimmst,
 brich die Installation ab.

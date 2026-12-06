@@ -1,46 +1,16 @@
 {
   "name": "crazy-batto-capture-studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Eigenständiges Windows-Aufnahmeprogramm für Bildschirm, Spiele, Kamera und Mikrofon; OBS wird nicht benötigt.",
+  "description": "Windows-Aufnahmestudio mit Live-Vorschau, Szenen und frei platzierbaren Quellen.",
   "main": "src/main/main.cjs",
   "scripts": {
     "start": "electron .",
-    "pack:win": "electron-builder --win nsis",
-    "pack:portable": "powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
-    "pack:release-zip": "powershell -ExecutionPolicy Bypass -File scripts/make-release-zip.ps1"
+    "pack:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
+    "pack:portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
+    "pack:release-zip": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-release-zip.ps1",
+    "verify:scenes": "electron scripts/verify-scenes.cjs"
   },
-  "dependencies": {},
-  "devDependencies": {
-    "electron": "^45.6.1",
-    "electron-builder": "^26.0.12"
-  },
-  "build": {
-    "appId": "de.crazybatto.capturestudio",
-    "productName": "Crazy_Batto Capture Studio",
-    "directories": { "output": "release" },
-    "files": [
-      "src/main/**/*",
-      "src/renderer/**/*",
-      "assets/**/*",
-      "LICENSES/EULA.txt",
-      "package.json"
-    ],
-    "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
-      "icon": "assets/brand.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowElevation": true,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "runAfterFinish": true,
-      "license": "LICENSES/EULA.txt",
-      "installerIcon": "assets/brand.ico",
-      "uninstallerIcon": "assets/brand.ico"
-    }
-  }
+  "devDependencies": { "electron": "45.6.1" }
 }
+

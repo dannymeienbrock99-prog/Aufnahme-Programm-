@@ -1,37 +1,29 @@
 # Crazy_Batto Capture Studio
 
-Eigenständiges Aufnahmeprogramm für Windows-PCs. Es zeichnet den ausgewählten Bildschirm oder ein Spielfenster direkt auf und benötigt weder OBS noch eine OBS-Verbindung.
+Windows-Aufnahmestudio mit dem Team-Alpha-Drachen, eigener Live-Vorschau und Szenen. Aufnahmen laufen lokal ohne OBS. Die Vorschau verwendet dieselbe Leinwand wie der Recorder. Auswahlrahmen und Ziehpunkte erscheinen ausschließlich im Editor.
 
-## Funktionen dieser PC-Version
+## Szenen und Aufnahme
 
-- Bildschirm- und Fensteraufnahme, auch für Spiele
-- Windows-Systemton und ein ausgewähltes Mikrofon zusammen aufnehmen
-- Mikrofonlautstärke, Klangprofile und einfacher Sprachkompressor
-- Webcam als Bild-im-Bild
-- Hochformat 9:16, Querformat 16:9, Ultrawide oder eigene Abmessungen
-- 30, 50 oder 60 FPS; Aufnahme pausieren, fortsetzen und beenden
-- Titel und Speicherort vor dem Start festlegen
-- Das Programm zeigt Videoformate an, die seine Electron-Laufzeit tatsächlich meldet
-- Installer mit Logo, angezeigten Nutzungsbedingungen und frei wählbarem Installationsordner
+- Szenen anlegen, duplizieren, umbenennen und wechseln, auch während einer laufenden Aufnahme.
+- Monitor, Fenster oder Spiel, Webcam oder Capture-Karte, Mikrofon, Bilder und Banner, Videodateien und Texte als Quellen kombinieren.
+- Quellen mit der Maus platzieren, an den Ecken skalieren, einpassen, überlagern und sperren. Position und Größe lassen sich auch in Pixeln eingeben.
+- 9:16, 16:9, 32:9 und eigene Auflösungen. Kamera-, Mikrofon- und Videoton werden nach den aktiven Quellen gemischt. Windows-Systemton lässt sich für die Aufnahme zuschalten.
+- Titel, Speicherort, Bildrate und verfügbares Videoformat vor dem Start wählen. Pause und Fortsetzen arbeiten in derselben Datei.
+- Das Layout bleibt zwischen Programmstarts erhalten. Medien bleiben an ihrem ursprünglichen Speicherort. Bei fehlenden Medien oder Fenstern lässt sich die Quelle neu verknüpfen.
 
-Der Videoencoder wird von Electron/Chromium bereitgestellt und automatisch gewählt. Eine manuelle Auswahl von NVIDIA NVENC oder AMD AMF sowie Livestream-Broadcasting sind in dieser PC-Version nicht enthalten.
+Der Encoder wird von der Laufzeit gewählt. Die PC-Version unterstützt lokale Dateiaufnahmen. Manuelle NVENC-/AMF-Auswahl und Livestreaming sind nicht enthalten.
 
 ## Windows-Build
 
-Auf dem vorgesehenen Windows-Rechner:
+Für den Build werden Node.js, die Windows-.NET-Framework-Werkzeuge und Inno Setup 6 benötigt.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1
-powershell -ExecutionPolicy Bypass -File scripts/make-release-zip.ps1
-```
+~~~powershell
+npm install
+npm run pack:win
+npm run pack:release-zip
+~~~
 
-`build-portable.ps1` verwendet die bereits installierte CrazyBatto Electron-Laufzeit unter `%LOCALAPPDATA%\Programs\CrazyBatto\BattoSuite` und packt sie zusammen mit der App in den Installer-Payload. Die erzeugte ZIP enthält nur das Windows-PC-Programm.
+Die ZIP in „release/desktop“ enthält den vollständigen Windows-x64-Installer und eine Kurzanleitung. Das Setup enthält die Laufzeit, zeigt die Nutzungsbedingungen und erlaubt die Wahl des Zielordners.
 
-## Bedienung
+Für den Szenen-Regressionstest unter Windows dient „npm run verify:scenes“. Er verwendet ein temporäres Profil, virtuelle Geräte, ein erzeugtes Bild und eine lokale Testaufnahme. Der Test zeichnet weder Monitor noch echten Geräteton auf.
 
-1. ZIP entpacken und `Crazy_Batto Capture Studio_Setup.exe` öffnen.
-2. Nutzungsbedingungen akzeptieren und den gewünschten Installationsordner wählen.
-3. Bildschirm oder Spielfenster und bei Bedarf Mikrofon, Kamera und Systemsound auswählen.
-4. Aufnahmetitel, Speicherort, Format und FPS festlegen und die Aufnahme starten.
-
-Kamera- und Mikrofonzugriff erfolgt erst, wenn die Geräteliste gesucht oder eine Aufnahme gestartet wird. Aufnahmen und Einstellungen bleiben lokal auf dem PC.

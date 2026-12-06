@@ -1,517 +1,432 @@
-const byId = (id) => document.getElementById(id);
-const state = {
-  outputDirectory: '',
-  sources: [],
-  recorder: null,
-  displayStream: null,
-  microphoneStream: null,
-  cameraStream: null,
-  audioContext: null,
-  micGain: null,
-  toneFilter: null,
-  canvasStream: null,
-  drawFrame: 0,
-  writeChain: Promise.resolve(),
-  writeError: null,
-  filePath: '',
-  activeElapsed: 0,
-  segmentStarted: 0,
-  timerHandle: null,
-  toastHandle: null
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+const opt = (value, label) => new Option(label, value);
+const isDesktop = type => type === 'screen' || type === 'window';
+const isDevice = type => isDesktop(type) || type === 'camera' || type === 'mic';
+let project = Layout.project(), selected = '', preview = false, busy = false, ready = false, closing = false;
+let directory = '', task = Promise.resolve(), saveTimer, revision = 0, savedRevision = 0, saving = Promise.resolve();
+let sceneAction = 'add', relinkId = '', pickerGeneration = 0, dragging = null;
+const scene = () => project.scenes.find(s => s.id === project.active);
+const layer = () => scene().layers.find(l => l.id === selected);
+function message(text, error = false) { $('feedback').textContent = text; $('feedback').dataset.error = String(error); }
+function explain(error) {
+  if (error?.name === 'NotAllowedError') return 'Windows hat den Zugriff verweigert. Prüfe die Gerätefreigabe in den Windows-Einstellungen.';
+  return String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+}
+const mixer = new StudioMixer($('canvas'), name => { message(name + ' wurde getrennt. Wähle die Quelle erneut aus.', true); drawGuides(); renderLists(); });
+const recorder = new StudioRecorder(mixer, async (file, error) => {
+  try {
+    if (!closing) await mixer.apply(scene(), preview, project.output);
+    if (error) message('Aufnahme unterbrochen. ' + explain(error) + (file ? ' · ' + file.path : ''), true);
+    else if (file) message('Gespeichert · ' + file.path);
+  } catch (e) { message(explain(e), true); }
+  render();
+});
+const recording = () => Boolean(recorder.rec);
+const live = () => preview || recording();
+function mark() {
+  revision++; clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => flush().catch(e => message('Layout konnte nicht gespeichert werden. ' + explain(e), true)), 180);
+}
+function flush() {
+  clearTimeout(saveTimer);
+  if (!ready || revision === savedRevision) return saving;
+  const rev = revision, value = structuredClone(project);
+  saving = saving.catch(() => {}).then(async () => { if (rev <= savedRevision) return; await window.capture.save(value); savedRevision = rev; });
+  return saving;
+}
+function run(action) {
+  if (busy || closing || !ready) return;
+  busy = true; controls();
+  task = (async () => {
+    try { await action(); } catch (error) { message(explain(error), true); }
+    finally { busy = false; render(); }
+  })();
+  return task;
+}
+function warnLayers() {
+  if (mixer.errors.size) message([...mixer.errors.values()].join('\n'), true);
+}
+async function replaceScene(next, pick = selected) {
+  if (recording()) requireVisual(next);
+  await mixer.apply(next, live(), project.output, recording());
+  project.scenes[project.scenes.findIndex(s => s.id === next.id)] = next;
+  selected = next.layers.some(l => l.id === pick) ? pick : '';
+  mark(); warnLayers();
+}
+async function editScene(fn, pick = selected) {
+  const next = structuredClone(scene());
+  fn(next); await replaceScene(next, pick);
+}
+async function switchScene(next) {
+  if (recording()) requireVisual(next);
+  await mixer.apply(next, live(), project.output, recording());
+  if (!project.scenes.some(s => s.id === next.id)) project.scenes.push(next);
+  project.active = next.id; selected = ''; mark(); message(''); warnLayers();
+}
+function requireVisual(s) {
+  if (!s.layers.some(l => l.visible && l.type !== 'mic' && l.opacity > 0 && (l.type !== 'text' || l.text.trim()))) throw Error('Diese Szene hat keine sichtbare Quelle.');
+}
+function changeLayer(fn) {
+  const l = layer(); if (busy || closing || !l) return;
+  fn(l); mixer.properties(); drawGuides(); mark();
+}
+function makeButton(text, title, action, cls) {
+  const b = document.createElement('button'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+  b.className = cls || ''; b.textContent = text; b.addEventListener('click', action); return b;
+}
+function row(name, sub, picked, select, id) {
+  const wrap = document.createElement('div'); wrap.className = 'row'; wrap.dataset.selected = String(picked); wrap.dataset.item = id;
+  const b = makeButton('', name, select, 'row-pick'); b.setAttribute('aria-pressed', String(picked));
+  const strong = document.createElement('strong'); strong.textContent = name;
+  const tag = document.createElement('small'); tag.textContent = sub;
+  b.append(strong, tag); wrap.append(b); return wrap;
+}
+function renderLists() {
+  $('scenes').replaceChildren(...project.scenes.map(s => row(s.name, s.layers.length + (s.layers.length === 1 ? ' Quelle' : ' Quellen'), s.id === project.active,
+    () => { if (s.id !== project.active) run(() => switchScene(s)); }, s.id)));
+  const layers = scene().layers;
+  $('layers').replaceChildren(...[...layers].reverse().map(l => {
+    const issue = mixer.scene?.id === scene().id && mixer.issue(l);
+    const sub = issue ? 'Quelle prüfen' : (l.locked ? 'Gesperrt · ' : '') + Layout.types[l.type];
+    const wrap = row(l.name, sub, l.id === selected, () => { if (!busy) { selected = l.id; render(); } }, l.id);
+    wrap.dataset.muted = String(!l.visible);
+    const toggle = makeButton(l.visible ? 'An' : 'Aus', l.name + (l.visible ? ' ausblenden / stummschalten' : ' einblenden / aktivieren'), () => run(() => editScene(s => {
+      const item = s.layers.find(x => x.id === l.id); item.visible = !item.visible;
+    })), 'switch');
+    toggle.setAttribute('aria-pressed', String(l.visible)); wrap.append(toggle); return wrap;
+  }));
+  if (!layers.length) { const p = document.createElement('p'); p.className = 'empty-list'; p.textContent = 'Noch keine Quellen in dieser Szene.'; $('layers').append(p); }
+  $('layer-tools').hidden = !layers.length;
+}
+function readout(id, value) { $(id).textContent = Math.round(value * 100) + ' %'; }
+function geometryFields() {
+  const l = layer(); if (!l) return;
+  const o = project.output;
+  for (const [id, prop, scale] of [['pos-x','x',o.width],['pos-y','y',o.height],['size-w','w',o.width],['size-h','h',o.height]]) {
+    $(id).value = Math.round(l[prop] * scale);
+  }
+}
+function inspector() {
+  const l = layer(), o = project.output;
+  $('background').value = scene().background; $('properties').hidden = !l; $('no-selection').hidden = Boolean(l);
+  if (l) {
+    $('layer-name').value = l.name; $('layer-visible').checked = l.visible; $('layer-lock').checked = l.locked;
+    $('visual-props').hidden = l.type === 'mic'; $('fit-row').hidden = l.type === 'text';
+    $('fit').value = l.fit; $('alpha').value = Math.round(l.opacity * 100); readout('alpha-value',l.opacity);
+    $('text-props').hidden = l.type !== 'text'; $('content').value = l.text; $('ink').value = l.color;
+    $('font-size').value = Math.round(l.font * Math.min(o.width,o.height));
+    $('audio-props').hidden = !['mic','video'].includes(l.type); $('tone-row').hidden = l.type !== 'mic';
+    $('volume').value = Math.round(l.volume * 100); readout('volume-value',l.volume); $('tone').value = l.tone;
+    $('relink').hidden = l.type === 'text'; geometryFields();
+  }
+  $('format').value = o.mode; $('custom-size').hidden = o.mode !== 'custom';
+  $('width').value = o.width; $('height').value = o.height; $('fps').value = o.fps; $('mime').value = o.mime;
+  $('system').checked = o.system; $('sys-volume').value = Math.round(o.systemVolume * 100); readout('sys-value', o.systemVolume);
+}
+function controls() {
+  const l = layer(), rec = recording(), blocked = busy || !ready || closing, i = scene().layers.indexOf(l);
+  $('status').textContent = recorder.rec?.state === 'paused' ? 'Pausiert' : rec ? 'Aufnahme läuft' : preview ? 'Vorschau aktiv' : 'Bearbeiten';
+  $('status').dataset.phase = rec ? 'rec' : preview ? 'live' : 'idle';
+  $('preview').textContent = preview ? 'Vorschau beenden' : (rec ? 'Vorschau aktiv' : 'Vorschau starten');
+  $('preview').setAttribute('aria-pressed', String(live()));
+  for (const id of ['record','preview','format','width','height','mime','fps','system','title','folder']) $(id).disabled = blocked || rec;
+  $('record').disabled ||= !$('mime').value;
+  $('stop').disabled = $('pause').disabled = blocked || !rec || recorder.rec?.state === 'inactive';
+  $('pause').textContent = recorder.rec?.state === 'paused' ? 'Fortsetzen' : 'Pause';
+  for (const id of ['source-add','scene-add','scene-copy','scene-name','empty-add','background']) $(id).disabled = blocked;
+  $('scene-delete').disabled = blocked || project.scenes.length < 2;
+  for (const id of ['layer-lock','layer-name','layer-visible','relink','layer-delete']) $(id).disabled = blocked || !l;
+  for (const id of ['pos-x','pos-y','size-w','size-h','fill','center','fit']) $(id).disabled = blocked || !l || l.locked;
+  $('layer-up').disabled = blocked || !l || i === scene().layers.length - 1; $('layer-down').disabled = blocked || !l || i < 1;
+  $('sys-volume').disabled = blocked || !project.output.system;
+  for (const el of document.querySelectorAll('.rows button,#alpha,#content,#ink,#font-size,#volume,#tone')) el.disabled = blocked;
+}
+function fitStage() {
+  const box = $('board').getBoundingClientRect(), o = project.output;
+  const scale = Math.min(Math.max(1,box.width - 44)/o.width, Math.max(1,box.height - 44)/o.height);
+  $('stage').style.width = o.width * scale + 'px'; $('stage').style.height = o.height * scale + 'px';
+}
+function place(el, l) {
+  el.style.left = l.x * 100 + '%'; el.style.top = l.y * 100 + '%'; el.style.width = l.w * 100 + '%'; el.style.height = l.h * 100 + '%';
+}
+function drawGuides() {
+  const guides = $('guides'); guides.replaceChildren();
+  $('empty-stage').hidden = Boolean(scene().layers.length) || recording();
+  for (const l of scene().layers) {
+    if (!l.visible || l.type === 'mic') continue;
+    const issue = mixer.scene?.id === scene().id && mixer.issue(l);
+    if (issue || (!live() && (isDesktop(l.type) || l.type === 'camera'))) {
+      const box = document.createElement('div'); box.className = issue ? 'ghost problem' : 'ghost';
+      box.textContent = l.name + (issue ? ' · Quelle prüfen' : ' · Vorschau aus'); place(box,l); guides.append(box);
+    }
+  }
+  const l = layer();
+  if (!l || !l.visible || l.type === 'mic' || !$('show-guides').checked) return;
+  const box = document.createElement('div'); box.className = 'selection' + (l.locked ? ' locked' : ''); place(box,l);
+  if (!l.locked) for (const corner of ['nw','ne','sw','se']) {
+    const h = document.createElement('span'); h.className = 'handle'; h.dataset.corner = corner; box.append(h);
+  }
+  guides.append(box);
+}
+function render() {
+  $('scene-title').textContent = scene().name;
+  $('dimensions').textContent = project.output.width + ' × ' + project.output.height + ' · ' + project.output.fps + ' FPS';
+  $('folder').textContent = directory || 'Ordner wählen'; $('folder').title = directory + ' · Speicherort wechseln';
+  renderLists(); inspector(); controls(); fitStage(); drawGuides();
+}
+
+function editSceneName(action) {
+  sceneAction = action;
+  $('scene-dialog-title').textContent = action === 'add' ? 'Neue Szene' : 'Szene umbenennen';
+  $('scene-input').value = action === 'add' ? 'Szene ' + (project.scenes.length + 1) : scene().name;
+  $('scene-dialog').showModal(); $('scene-input').select();
+}
+$('scene-add').onclick = () => editSceneName('add');
+$('scene-name').onclick = () => editSceneName('rename');
+$('scene-form').onsubmit = event => {
+  event.preventDefault();
+  const name = $('scene-input').value.trim(); if (!name) return $('scene-input').focus();
+  $('scene-dialog').close();
+  run(async () => {
+    if (sceneAction === 'rename') { scene().name = name; mark(); return; }
+    const s = Layout.scene(name);
+    if (recording()) { project.scenes.push(s); mark(); }
+    else await switchScene(s);
+  });
 };
-
-const formatCandidates = [
-  { label: 'MP4 · H.264', mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', extension: 'mp4' },
-  { label: 'MP4', mime: 'video/mp4', extension: 'mp4' },
-  { label: 'WebM · VP9 + Opus', mime: 'video/webm;codecs=vp9,opus', extension: 'webm' },
-  { label: 'WebM · VP8 + Opus', mime: 'video/webm;codecs=vp8,opus', extension: 'webm' },
-  { label: 'WebM', mime: 'video/webm', extension: 'webm' }
-];
-
-function notify(message, error) {
-  const toast = byId('toast');
-  toast.textContent = message;
-  toast.classList.toggle('error', Boolean(error));
-  toast.classList.add('visible');
-  clearTimeout(state.toastHandle);
-  state.toastHandle = setTimeout(() => toast.classList.remove('visible'), 4200);
+$('scene-copy').onclick = () => run(async () => {
+  const d = Layout.duplicate(scene());
+  await switchScene(d);
+});
+function confirmRemoval(title, body, action) {
+  $('confirm-title').textContent = title; $('confirm-body').textContent = body;
+  const dialog = $('confirm-dialog'); dialog.returnValue = 'cancel';
+  dialog.addEventListener('close', () => { if (dialog.returnValue === 'delete') run(action); }, { once: true });
+  dialog.showModal();
 }
-
-function setEngineStatus(message, recording) {
-  byId('engine-status').textContent = message;
-  byId('footer-status').textContent = message;
-  byId('engine-dot').classList.toggle('recording', Boolean(recording));
-  byId('footer-dot').classList.toggle('recording', Boolean(recording));
-}
-
-function humanError(error) {
-  if (!error) return 'Unbekannter Fehler.';
-  if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
-    return 'Windows hat den Gerätezugriff abgelehnt. Prüfe die Windows-Datenschutzeinstellungen für Kamera und Mikrofon.';
-  }
-  if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-    return 'Das ausgewählte Aufnahmegerät wurde nicht gefunden. Lade die Geräteliste neu.';
-  }
-  if (error.name === 'NotReadableError') {
-    return 'Das Gerät wird von einem anderen Programm verwendet oder ist nicht verfügbar.';
-  }
-  return error.message || 'Die Aufnahme konnte nicht gestartet werden.';
-}
-
-function formatTime(milliseconds) {
-  const total = Math.max(0, Math.floor(milliseconds / 1000));
-  return String(Math.floor(total / 3600)).padStart(2, '0') + ':' +
-    String(Math.floor((total % 3600) / 60)).padStart(2, '0') + ':' +
-    String(total % 60).padStart(2, '0');
-}
-
-function setControls(recording, paused) {
-  byId('start-record').disabled = recording;
-  byId('pause-record').disabled = !recording;
-  byId('stop-record').disabled = !recording;
-  byId('pause-record').textContent = paused ? '▶ Fortsetzen' : 'Ⅱ Pause';
-  byId('record-pill').classList.toggle('on', recording);
-  byId('preview-state').textContent = recording ? (paused ? 'PAUSE' : 'AUFNAHME') : 'BEREIT';
-  byId('preview-state').classList.toggle('on', recording);
-  byId('record-label').textContent = recording ? (paused ? 'PAUSIERT' : 'REC') : 'BEREIT';
-}
-
-async function refreshSources() {
-  const select = byId('source-select');
-  const previous = select.value;
-  select.innerHTML = '';
+$('scene-delete').onclick = () => {
+  const old = scene();
+  confirmRemoval('Szene entfernen?', '„' + old.name + '“ und ihre Ebenen werden aus dem Layout entfernt.', async () => {
+    const next = project.scenes.find(s => s.id !== old.id);
+    await switchScene(next); project.scenes = project.scenes.filter(s => s.id !== old.id); mark();
+  });
+};
+$('layer-delete').onclick = () => {
+  const l = layer(); if (!l) return;
+  confirmRemoval('Quelle entfernen?', '„' + l.name + '“ aus dieser Szene entfernen?', () => editScene(s => { s.layers = s.layers.filter(x => x.id !== l.id); }, ''));
+};
+document.querySelectorAll('button.dismiss').forEach(button => button.onclick = () => button.closest('dialog').close());
+for (const [value,name] of Object.entries(Layout.types)) $('source-type').append(opt(value,name));
+async function showCandidates(disclose = false) {
+  const generation = ++pickerGeneration, dialog = $('source-dialog'), type = $('source-type').value;
+  const applies = () => dialog.open && generation === pickerGeneration;
+  $('pick-device').hidden = !isDevice(type); $('source-text-wrap').hidden = type !== 'text';
+  $('file-info').hidden = !['image','video'].includes(type); $('source-error').textContent = '';
+  $('source-ok').disabled = false;
+  if (!isDevice(type)) return;
+  const select = $('device'); select.replaceChildren(opt('','Wird gesucht …')); $('source-ok').disabled = true;
+  $('device-refresh').disabled = true;
   try {
-    state.sources = await window.capture.getSources();
-  } catch (error) {
-    state.sources = [];
-    notify('Windows-Aufnahmequellen konnten nicht geladen werden: ' + humanError(error), true);
-  }
-  if (!state.sources.length) {
-    const option = document.createElement('option');
-    option.value = '';
-    option.textContent = 'Kein Bildschirm oder Fenster gefunden';
-    select.append(option);
-    byId('source-hint').textContent = 'Prüfe, ob ein Monitor oder ein geöffnetes Fenster vorhanden ist.';
-    return;
-  }
-  state.sources.forEach((source) => {
-    const option = document.createElement('option');
-    option.value = source.id;
-    option.textContent = source.name;
-    select.append(option);
-  });
-  if (state.sources.some((source) => source.id === previous)) select.value = previous;
-  byId('source-hint').textContent = state.sources.length + ' Bildschirm- und Fensterquellen gefunden.';
-}
-
-function addOption(select, label, value) {
-  const option = document.createElement('option');
-  option.value = value || '';
-  option.textContent = label;
-  select.append(option);
-}
-
-async function refreshDevices() {
-  const micSelect = byId('mic-select');
-  const cameraSelect = byId('camera-select');
-  const previousMic = micSelect.value;
-  const previousCamera = cameraSelect.value;
-  let probe;
-  try {
-    probe = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-  } catch (error) {
-    notify('Mikrofonzugriff wurde nicht freigegeben: ' + humanError(error), true);
-  } finally {
-    if (probe) probe.getTracks().forEach((track) => track.stop());
-  }
-
-  const devices = await navigator.mediaDevices.enumerateDevices();
-  micSelect.innerHTML = '';
-  addOption(micSelect, 'Mikrofon aus', '');
-  let micIndex = 0;
-  devices.filter((device) => device.kind === 'audioinput').forEach((device) => {
-    micIndex += 1;
-    addOption(micSelect, device.label || ('Mikrofon ' + micIndex), device.deviceId);
-  });
-  if (devices.some((device) => device.deviceId === previousMic)) micSelect.value = previousMic;
-
-  cameraSelect.innerHTML = '';
-  addOption(cameraSelect, 'Webcam auswählen', '');
-  let cameraIndex = 0;
-  devices.filter((device) => device.kind === 'videoinput').forEach((device) => {
-    cameraIndex += 1;
-    addOption(cameraSelect, device.label || ('Webcam ' + cameraIndex), device.deviceId);
-  });
-  if (devices.some((device) => device.deviceId === previousCamera)) cameraSelect.value = previousCamera;
-  cameraSelect.disabled = !byId('camera-enabled').checked;
-  notify('Geräteliste aktualisiert.');
-}
-
-function refreshFormats() {
-  const select = byId('video-format');
-  select.innerHTML = '';
-  const supported = formatCandidates.filter((candidate) => {
-    try { return MediaRecorder.isTypeSupported(candidate.mime); } catch { return false; }
-  });
-  if (!supported.length) {
-    addOption(select, 'Kein MediaRecorder-Format verfügbar', '');
-    byId('footer-format').textContent = 'Kein Encoder verfügbar';
-    byId('start-record').disabled = true;
-    return;
-  }
-  supported.forEach((candidate) => addOption(select, candidate.label, candidate.mime));
-  select.value = supported.find((candidate) => candidate.mime.indexOf('vp9') >= 0)?.mime || supported[0].mime;
-  const selected = supported.find((candidate) => candidate.mime === select.value);
-  byId('footer-format').textContent = 'Encoder: ' + selected.label;
-}
-
-function setOutputMode(mode) {
-  const dimensions = { portrait: [1080, 1920], landscape: [1920, 1080], wide: [2560, 720] };
-  if (dimensions[mode]) {
-    byId('output-width').value = dimensions[mode][0];
-    byId('output-height').value = dimensions[mode][1];
-  }
-  const custom = mode === 'custom';
-  byId('output-width').readOnly = !custom;
-  byId('output-height').readOnly = !custom;
-  updateOutputSummary();
-}
-
-function updateOutputSummary() {
-  const width = Number(byId('output-width').value) || 1080;
-  const height = Number(byId('output-height').value) || 1920;
-  const fps = Number(byId('fps-select').value) || 60;
-  byId('preview-size-label').textContent = width + ' × ' + height + ' · ' + fps + ' FPS';
-}
-
-function drawCover(context, video, width, height) {
-  const sourceWidth = video.videoWidth || width;
-  const sourceHeight = video.videoHeight || height;
-  const scale = Math.max(width / sourceWidth, height / sourceHeight);
-  const cropWidth = width / scale;
-  const cropHeight = height / scale;
-  const sx = Math.max(0, (sourceWidth - cropWidth) / 2);
-  const sy = Math.max(0, (sourceHeight - cropHeight) / 2);
-  context.drawImage(video, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
-}
-
-function drawCameraOverlay(context, video, width, height) {
-  if (!video || video.readyState < 2) return;
-  const boxWidth = Math.round(width * 0.235);
-  const boxHeight = Math.round(boxWidth * 9 / 16);
-  const margin = Math.round(width * 0.025);
-  const x = width - boxWidth - margin;
-  const y = height - boxHeight - margin;
-  const radius = Math.max(12, Math.round(width * 0.018));
-  context.save();
-  context.beginPath();
-  if (typeof context.roundRect === 'function') context.roundRect(x, y, boxWidth, boxHeight, radius);
-  else context.rect(x, y, boxWidth, boxHeight);
-  context.clip();
-  context.drawImage(video, x, y, boxWidth, boxHeight);
-  context.restore();
-  context.strokeStyle = '#d7b26a';
-  context.lineWidth = Math.max(2, Math.round(width * 0.002));
-  context.beginPath();
-  if (typeof context.roundRect === 'function') context.roundRect(x, y, boxWidth, boxHeight, radius);
-  else context.rect(x, y, boxWidth, boxHeight);
-  context.stroke();
-}
-
-function updateToneFilter() {
-  if (!state.toneFilter) return;
-  const profile = byId('tone-profile').value;
-  state.toneFilter.type = profile === 'warm' ? 'lowshelf' : 'peaking';
-  state.toneFilter.frequency.value = profile === 'clear' ? 3200 : (profile === 'dark' ? 2800 : 240);
-  state.toneFilter.gain.value = profile === 'clear' ? 3.5 : (profile === 'dark' ? -3.5 : 0);
-  state.toneFilter.Q.value = 0.8;
-}
-
-function setMicGain() {
-  byId('mic-volume-label').textContent = byId('mic-volume').value + '%';
-  if (state.micGain && state.audioContext) {
-    state.micGain.gain.setTargetAtTime(Number(byId('mic-volume').value) / 100, state.audioContext.currentTime, 0.02);
-  }
-}
-
-function addAudioStream(audioContext, destination, stream, gainValue) {
-  if (!stream || !stream.getAudioTracks().length) return;
-  const source = audioContext.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
-  const gain = audioContext.createGain();
-  gain.gain.value = gainValue;
-  source.connect(gain);
-  gain.connect(destination);
-}
-
-async function startRecording() {
-  if (state.recorder) return;
-  const sourceId = byId('source-select').value;
-  if (!sourceId) return notify('Wähle zuerst einen Bildschirm oder ein Fenster aus.', true);
-  const width = Math.min(4096, Math.max(320, Number(byId('output-width').value) || 1080));
-  const height = Math.min(4096, Math.max(320, Number(byId('output-height').value) || 1920));
-  const fps = Number(byId('fps-select').value) || 60;
-  const format = formatCandidates.find((candidate) => candidate.mime === byId('video-format').value);
-  if (!format) return notify('Für diese App ist kein unterstütztes Videoformat verfügbar.', true);
-
-  byId('start-record').disabled = true;
-  setEngineStatus('Aufnahme wird vorbereitet …', false);
-  let fileStarted = false;
-
-  try {
-    await window.capture.selectSource(sourceId);
-    state.displayStream = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: fps, max: fps } },
-      audio: byId('system-audio').checked
-    });
-    const displayVideo = document.createElement('video');
-    displayVideo.muted = true;
-    displayVideo.playsInline = true;
-    displayVideo.srcObject = new MediaStream(state.displayStream.getVideoTracks());
-    await displayVideo.play();
-
-    if (byId('mic-select').value) {
-      state.microphoneStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          deviceId: { exact: byId('mic-select').value },
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false
-        },
-        video: false
-      });
-    }
-    if (byId('camera-enabled').checked) {
-      const cameraId = byId('camera-select').value;
-      if (!cameraId) throw new Error('Wähle zuerst eine Webcam aus oder deaktiviere das Kamera-Bild.');
-      state.cameraStream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { deviceId: { exact: cameraId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-      });
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d', { alpha: false });
-    if (!context) throw new Error('Die Aufnahmefläche konnte nicht initialisiert werden.');
-    const cameraVideo = document.createElement('video');
-    cameraVideo.muted = true;
-    cameraVideo.playsInline = true;
-    if (state.cameraStream) {
-      cameraVideo.srcObject = state.cameraStream;
-      await cameraVideo.play();
-    }
-
-    const paint = () => {
-      context.fillStyle = '#050608';
-      context.fillRect(0, 0, width, height);
-      if (displayVideo.readyState >= 2) drawCover(context, displayVideo, width, height);
-      if (state.cameraStream) drawCameraOverlay(context, cameraVideo, width, height);
-      state.drawFrame = requestAnimationFrame(paint);
-    };
-    paint();
-
-    state.canvasStream = canvas.captureStream(fps);
-    state.audioContext = new AudioContext();
-    await state.audioContext.resume();
-    const mixedAudio = state.audioContext.createMediaStreamDestination();
-    if (byId('system-audio').checked) addAudioStream(state.audioContext, mixedAudio, state.displayStream, 1);
-    if (state.microphoneStream) {
-      const micSource = state.audioContext.createMediaStreamSource(state.microphoneStream);
-      const highPass = state.audioContext.createBiquadFilter();
-      highPass.type = 'highpass';
-      highPass.frequency.value = 80;
-      state.toneFilter = state.audioContext.createBiquadFilter();
-      updateToneFilter();
-      state.micGain = state.audioContext.createGain();
-      setMicGain();
-      const compressor = state.audioContext.createDynamicsCompressor();
-      compressor.threshold.value = -18;
-      compressor.knee.value = 16;
-      compressor.ratio.value = 3;
-      compressor.attack.value = 0.005;
-      compressor.release.value = 0.18;
-      micSource.connect(highPass);
-      highPass.connect(state.toneFilter);
-      state.toneFilter.connect(compressor);
-      compressor.connect(state.micGain);
-      state.micGain.connect(mixedAudio);
-    }
-
-    const outputStream = new MediaStream(state.canvasStream.getVideoTracks().concat(mixedAudio.stream.getAudioTracks()));
-    const file = await window.capture.startFile({
-      title: byId('record-title').value,
-      outputDirectory: state.outputDirectory,
-      extension: format.extension
-    });
-    state.filePath = file.filePath;
-    fileStarted = true;
-    state.writeChain = Promise.resolve();
-    state.writeError = null;
-    state.recorder = new MediaRecorder(outputStream, {
-      mimeType: format.mime,
-      videoBitsPerSecond: width * height * fps > 100000000 ? 14000000 : 10000000,
-      audioBitsPerSecond: 192000
-    });
-
-    state.recorder.ondataavailable = (event) => {
-      if (!event.data || !event.data.size) return;
-      const data = event.data;
-      state.writeChain = state.writeChain.then(async () => {
-        await window.capture.writeChunk(await data.arrayBuffer());
-      });
-      state.writeChain.catch((error) => {
-        state.writeError = error;
-        if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
-      });
-    };
-
-    state.recorder.onerror = (event) => {
-      state.writeError = event.error || new Error('Der Medienrecorder hat einen Fehler gemeldet.');
-      if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
-    };
-
-    state.recorder.onstop = async () => {
-      try {
-        await state.writeChain;
-        if (state.writeError) throw state.writeError;
-        const saved = await window.capture.finishFile();
-        state.filePath = saved.filePath;
-        byId('save-state').textContent = 'Gespeichert: ' + saved.filePath;
-        notify('Aufnahme gespeichert (' + Math.max(1, Math.round(saved.size / 1048576)) + ' MB).');
-      } catch (error) {
-        try { await window.capture.finishFile(); } catch {}
-        byId('save-state').textContent = 'Dateifehler: ' + humanError(error);
-        notify('Videodatei konnte nicht vollständig gespeichert werden: ' + humanError(error), true);
-      } finally {
-        cleanupCapture();
-        setControls(false, false);
-        setEngineStatus('Aufnahme bereit', false);
+    let list;
+    if (isDesktop(type)) {
+      list = (await window.capture.sources()).filter(d => d.id.startsWith(type + ':'));
+    } else {
+      if (disclose) {
+        const sample = await navigator.mediaDevices.getUserMedia({ audio: type === 'mic', video: type === 'camera' });
+        sample.getTracks().forEach(track => track.stop());
       }
-    };
-
-    state.recorder.start(1000);
-    state.segmentStarted = Date.now();
-    state.activeElapsed = 0;
-    state.timerHandle = setInterval(updateTimer, 250);
-    state.displayStream.getVideoTracks()[0].addEventListener('ended', () => {
-      if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
-    }, { once: true });
-    byId('preview-video').srcObject = state.canvasStream;
-    byId('preview-empty').hidden = true;
-    byId('preview-source-label').textContent = state.sources.find((source) => source.id === sourceId)?.name || 'Bildschirmaufnahme';
-    byId('save-state').textContent = 'Aufnahme läuft · ' + state.filePath;
-    setControls(true, false);
-    setEngineStatus('PC-Aufnahme läuft', true);
-  } catch (error) {
-    if (fileStarted) {
-      try { await window.capture.finishFile(); } catch {}
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const names = devices.filter(d => d.kind === (type === 'mic' ? 'audioinput' : 'videoinput') && d.deviceId && !['default','communications'].includes(d.deviceId));
+      list = [{ id: '', name: type === 'mic' ? 'Windows-Standardmikrofon' : 'Windows-Standardkamera' },
+        ...names.map((d,i) => ({ id: d.deviceId, name: d.label || Layout.types[type] + ' ' + (i + 1) }))];
     }
-    cleanupCapture();
-    setControls(false, false);
-    setEngineStatus('Aufnahme bereit', false);
-    byId('save-state').textContent = humanError(error);
-    notify(humanError(error), true);
-  }
+    if (!applies()) return;
+    select.replaceChildren(...list.map(x => { const entry = opt(x.id,x.name); entry.dataset.display = x.displayId || ''; return entry; }));
+    const current = relinkId && layer();
+    if (current && list.some(x => x.id === current.device)) select.value = current.device;
+    if (!list.length) { select.append(opt('','Keine verfügbare Quelle')); $('source-error').textContent = 'Öffne das gewünschte Fenster und lade die Liste neu.'; }
+    $('source-ok').disabled = !list.length;
+  } catch (e) { if (applies()) { $('source-error').textContent = explain(e); select.replaceChildren(); } }
+  finally { if (applies()) { $('device-refresh').disabled = false; $('device-refresh').textContent = isDesktop(type) ? 'Liste aktualisieren' : 'Geräte freigeben und neu suchen'; } }
 }
-
-function updateTimer() {
-  const elapsed = state.activeElapsed + (state.recorder && state.recorder.state === 'recording' ? Date.now() - state.segmentStarted : 0);
-  byId('timer').textContent = formatTime(elapsed);
+function sourceDialog(relink = false) {
+  relinkId = relink ? selected : '';
+  $('source-dialog-title').textContent = relink ? 'Quelle neu auswählen' : 'Quelle hinzufügen';
+  $('source-ok').textContent = relink ? 'Übernehmen' : 'Hinzufügen';
+  $('source-type').disabled = relink;
+  $('source-type').value = relink ? layer().type : 'screen'; $('source-text').value = '';
+  $('source-dialog').showModal(); showCandidates();
 }
-
-function pauseOrResume() {
-  if (!state.recorder) return;
-  if (state.recorder.state === 'recording') {
-    state.recorder.pause();
-    state.activeElapsed += Date.now() - state.segmentStarted;
-    setControls(true, true);
-    setEngineStatus('Aufnahme pausiert', true);
-    updateTimer();
-  } else if (state.recorder.state === 'paused') {
-    state.recorder.resume();
-    state.segmentStarted = Date.now();
-    setControls(true, false);
-    setEngineStatus('PC-Aufnahme läuft', true);
-  }
-}
-
-function stopRecording() {
-  if (!state.recorder || state.recorder.state === 'inactive') return;
-  if (state.recorder.state === 'recording') state.activeElapsed += Date.now() - state.segmentStarted;
-  state.recorder.stop();
-  setEngineStatus('Datei wird abgeschlossen …', true);
-  byId('save-state').textContent = 'Videodatei wird fertiggestellt …';
-}
-
-function cleanupCapture() {
-  cancelAnimationFrame(state.drawFrame);
-  clearInterval(state.timerHandle);
-  state.timerHandle = null;
-  [state.displayStream, state.microphoneStream, state.cameraStream, state.canvasStream].forEach((stream) => {
-    if (stream) stream.getTracks().forEach((track) => track.stop());
+$('source-add').onclick = $('empty-add').onclick = () => sourceDialog();
+$('relink').onclick = () => sourceDialog(true);
+$('source-type').onchange = () => showCandidates();
+$('device-refresh').onclick = () => showCandidates(true);
+$('source-form').onsubmit = event => {
+  event.preventDefault();
+  const type = $('source-type').value, item = $('device').selectedOptions[0], targetId = relinkId;
+  if (isDevice(type) && !item) return;
+  const content = $('source-text').value.trim();
+  if (type === 'text' && !content) { $('source-error').textContent = 'Gib den Text für diese Ebene ein.'; return; }
+  $('source-dialog').close();
+  run(async () => {
+    let name, spec;
+    if (isDevice(type)) { name = item.textContent; spec = { device: item.value, sourceName: name, displayId: item.dataset.display }; }
+    else if (type === 'text') { name = content.split('\n')[0].slice(0, 60); spec = { text: content }; }
+    else {
+      const file = await window.capture.chooseMedia(type); if (!file) return;
+      name = file.name; spec = { asset: file.asset };
+    }
+    const next = structuredClone(scene());
+    let l = next.layers.find(x => x.id === targetId);
+    if (l) Object.assign(l, spec, { name });
+    else { l = Layout.source(type, name, spec); next.layers.push(l); }
+    await replaceScene(next, l.id);
   });
-  state.displayStream = null;
-  state.microphoneStream = null;
-  state.cameraStream = null;
-  state.canvasStream = null;
-  state.recorder = null;
-  state.micGain = null;
-  state.toneFilter = null;
-  if (state.audioContext) state.audioContext.close().catch(() => {});
-  state.audioContext = null;
-  byId('preview-video').srcObject = null;
-  byId('preview-empty').hidden = false;
-  byId('preview-source-label').textContent = 'Keine Aufnahme aktiv';
-  byId('timer').textContent = '00:00:00';
+};
+function shiftLayer(delta) {
+  return run(() => editScene(s => {
+    const i = s.layers.findIndex(l => l.id === selected);
+    const j = clamp(i + delta, 0, s.layers.length - 1);
+    const [l] = s.layers.splice(i,1); s.layers.splice(j,0,l);
+  }));
 }
-
-async function chooseFolder() {
-  const folder = await window.capture.chooseOutputFolder();
-  if (!folder) return;
-  state.outputDirectory = folder;
-  byId('output-path').textContent = folder;
-  byId('save-state').textContent = 'Speicherort: ' + folder;
-  await window.capture.saveSettings({ outputDirectory: folder });
+$('layer-up').onclick = () => shiftLayer(1); $('layer-down').onclick = () => shiftLayer(-1);
+$('layer-visible').onchange = () => { const v = $('layer-visible').checked; run(() => editScene(s => { s.layers.find(l => l.id === selected).visible = v; })); };
+$('layer-lock').onchange = () => { changeLayer(l => { l.locked = $('layer-lock').checked; }); controls(); renderLists(); };
+$('layer-name').onchange = () => { changeLayer(l => { l.name = $('layer-name').value.trim() || Layout.types[l.type]; }); render(); };
+function boundsChange(id, prop, scale) {
+  $(id).onchange = () => {
+    if ($(id).value === '') return geometryFields();
+    changeLayer(l => {
+      if (l.locked) return;
+      const n = Number($(id).value) / project.output[scale];
+      if (prop === 'x') l.x = clamp(n,0,1-l.w);
+      if (prop === 'y') l.y = clamp(n,0,1-l.h);
+      if (prop === 'w') { l.w = clamp(n,.02,1); l.x = Math.min(l.x,1-l.w); }
+      if (prop === 'h') { l.h = clamp(n,.02,1); l.y = Math.min(l.y,1-l.h); }
+    }); geometryFields();
+  };
 }
+boundsChange('pos-x','x','width'); boundsChange('pos-y','y','height');
+boundsChange('size-w','w','width'); boundsChange('size-h','h','height');
+$('fill').onclick = () => { changeLayer(l => Object.assign(l,{x:0,y:0,w:1,h:1})); geometryFields(); };
+$('center').onclick = () => { changeLayer(l => { l.x = (1-l.w)/2; l.y = (1-l.h)/2; }); geometryFields(); };
+$('fit').onchange = () => changeLayer(l => { l.fit = $('fit').value; });
+$('alpha').oninput = () => changeLayer(l => { l.opacity = Number($('alpha').value)/100; readout('alpha-value',l.opacity); });
+$('content').oninput = () => changeLayer(l => { l.text = $('content').value; });
+$('ink').oninput = () => changeLayer(l => { l.color = $('ink').value; });
+$('font-size').onchange = () => { changeLayer(l => { l.font = clamp(Number($('font-size').value)/Math.min(project.output.width,project.output.height),.01,.2); }); inspector(); };
+$('volume').oninput = () => changeLayer(l => { l.volume = Number($('volume').value)/100; readout('volume-value',l.volume); });
+$('tone').onchange = () => changeLayer(l => { l.tone = $('tone').value; });
+$('background').oninput = () => { scene().background = $('background').value; mixer.paint(); mark(); };
+$('show-guides').onchange = drawGuides;
 
-async function initialize() {
-  const settings = await window.capture.getSettings();
-  state.outputDirectory = settings.outputDirectory;
-  byId('output-path').textContent = state.outputDirectory;
-  await refreshSources();
-  refreshFormats();
-  setOutputMode('portrait');
-  setControls(false, false);
-  setEngineStatus('Aufnahme bereit', false);
+function position(event) {
+  const box = $('stage').getBoundingClientRect();
+  return { x:(event.clientX-box.left)/box.width, y:(event.clientY-box.top)/box.height };
 }
+$('stage').onpointerdown = event => {
+  if (busy || closing || !ready || event.button !== 0 || !$('show-guides').checked) return;
+  const point = position(event), corner = event.target.dataset.corner;
+  let l = layer();
+  if (!corner) l = [...scene().layers].reverse().find(item => item.visible && item.type !== 'mic' && point.x >= item.x && point.x <= item.x + item.w && point.y >= item.y && point.y <= item.y + item.h);
+  selected = l?.id || ''; $('stage').focus({ preventScroll:true });
+  if (l && !l.locked) {
+    dragging = { pointer:event.pointerId, corner, start:point, origin:{x:l.x,y:l.y,w:l.w,h:l.h} };
+    $('stage').setPointerCapture(event.pointerId);
+  }
+  render();
+};
+$('stage').onpointermove = event => {
+  if (!dragging || event.pointerId !== dragging.pointer) return;
+  const l = layer(); if (!l || l.locked) return;
+  const p = position(event), {corner,start,origin:r} = dragging;
+  const dx = p.x-start.x, dy = p.y-start.y;
+  if (!corner) { l.x = clamp(r.x+dx,0,1-r.w); l.y = clamp(r.y+dy,0,1-r.h); }
+  else {
+    const left = corner.includes('w'), top = corner.includes('n');
+    const maxW = left ? r.x+r.w : 1-r.x, maxH = top ? r.y+r.h : 1-r.y;
+    let w = r.w + (left ? -dx : dx), h = r.h + (top ? -dy : dy);
+    if (!event.shiftKey) {
+      const proposed = Math.abs(dx/r.w) > Math.abs(dy/r.h) ? w/r.w : h/r.h;
+      const scale = clamp(proposed,Math.max(.02/r.w,.02/r.h),Math.min(maxW/r.w,maxH/r.h));
+      w = r.w*scale; h = r.h*scale;
+    }
+    l.w = clamp(w,.02,maxW); l.h = clamp(h,.02,maxH);
+    l.x = left ? r.x+r.w-l.w : r.x; l.y = top ? r.y+r.h-l.h : r.y;
+  }
+  mixer.paint(); geometryFields(); drawGuides();
+};
+function endDrag(event) {
+  if (!dragging || event.pointerId !== dragging.pointer) return;
+  dragging = null; mark();
+}
+$('stage').onpointerup = $('stage').onpointercancel = $('stage').onlostpointercapture = endDrag;
+$('stage').onkeydown = event => {
+  const d = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if (!d || !layer() || layer().locked || dragging) return;
+  event.preventDefault(); const step = event.shiftKey ? 10 : 1;
+  changeLayer(l => { l.x = clamp(l.x+d[0]*step/project.output.width,0,1-l.w); l.y = clamp(l.y+d[1]*step/project.output.height,0,1-l.h); });
+  geometryFields();
+};
+function setOutput() {
+  run(async () => {
+    const o = {...project.output}, mode = $('format').value;
+    o.mode = mode;
+    if (mode === 'custom') {
+      o.width = Math.round(clamp(Number($('width').value)||1920,320,7680)/2)*2;
+      o.height = Math.round(clamp(Number($('height').value)||1080,320,4320)/2)*2;
+    } else [o.width,o.height] = Layout.presets[mode];
+    o.fps = Number($('fps').value); o.mime = $('mime').value; o.system = $('system').checked;
+    await mixer.apply(scene(),preview,o); project.output = o; mark(); warnLayers();
+  });
+}
+for (const id of ['format','width','height','fps','mime','system']) $(id).onchange = setOutput;
+$('sys-volume').oninput = () => { const v = Number($('sys-volume').value)/100; project.output.systemVolume = v; mixer.systemVolume(v); readout('sys-value',v); mark(); };
+$('folder').onclick = () => run(async () => { const result = await window.capture.chooseFolder(); if (result) directory = result; });
+$('open-folder').onclick = () => window.capture.openFolder().catch(e => message(explain(e),true));
+$('preview').onclick = () => run(async () => {
+  const next = !preview;
+  await mixer.apply(scene(),next,project.output);
+  preview = next; message(next ? 'Vorschau aktiv. Die Aufnahme startet mit „Aufnahme starten“.' : 'Vorschau beendet.'); warnLayers();
+});
+$('record').onclick = () => run(async () => {
+  try {
+    requireVisual(scene());
+    message('Aufnahme wird vorbereitet …');
+    const path = await recorder.start(scene(),project.output,$('title').value);
+    message('Aufnahme läuft · ' + path);
+  } catch (error) { await mixer.apply(scene(),preview,project.output); throw error; }
+});
+$('pause').onclick = () => { recorder.pause(); controls(); };
+$('stop').onclick = () => run(async () => { message('Datei wird gespeichert …'); await recorder.stop(); });
+new ResizeObserver(fitStage).observe($('board'));
+setInterval(() => {
+  const secs = Math.floor(recorder.time()/1000);
+  $('time').textContent = [Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(n=>String(n).padStart(2,'0')).join(':');
+  $('meter').value = mixer.level();
+},200);
+window.capture.onClosing(async () => {
+  closing = true; controls();
+  try {
+    if (dragging) { dragging = null; mark(); }
+    await task;
+    if (recording()) await recorder.stop();
+    await flush();
+  } catch (error) { message(explain(error),true); }
+  finally { mixer.dispose(); await window.capture.readyToClose(); }
+});
+async function init() {
+  controls();
+  const data = await window.capture.load(); directory = data.outputDirectory; project = Layout.restore(data.project);
+  const formats = StudioRecorder.formats();
+  $('mime').replaceChildren(...formats.map(([label, m]) => opt(m,label)));
+  if (!formats.some(([,m]) => m === project.output.mime)) project.output.mime = formats[0]?.[1] || '';
+  await mixer.apply(scene(),false,project.output);
+  ready = true; render(); warnLayers();
+  if (!data.project) mark();
+}
+init().catch(error => { message(explain(error),true); });
 
-byId('refresh-sources').addEventListener('click', refreshSources);
-byId('refresh-all').addEventListener('click', async () => {
-  await refreshSources();
-  await refreshDevices();
-});
-byId('refresh-devices').addEventListener('click', refreshDevices);
-byId('choose-folder').addEventListener('click', () => chooseFolder().catch((error) => notify(humanError(error), true)));
-byId('start-record').addEventListener('click', startRecording);
-byId('pause-record').addEventListener('click', pauseOrResume);
-byId('stop-record').addEventListener('click', stopRecording);
-byId('open-folder').addEventListener('click', () => window.capture.openFolder(state.outputDirectory));
-byId('mic-volume').addEventListener('input', setMicGain);
-byId('tone-profile').addEventListener('change', updateToneFilter);
-byId('camera-enabled').addEventListener('change', () => {
-  byId('camera-select').disabled = !byId('camera-enabled').checked;
-});
-byId('output-mode').addEventListener('change', (event) => setOutputMode(event.target.value));
-byId('output-width').addEventListener('input', updateOutputSummary);
-byId('output-height').addEventListener('input', updateOutputSummary);
-byId('fps-select').addEventListener('change', updateOutputSummary);
-byId('video-format').addEventListener('change', () => {
-  const chosen = formatCandidates.find((candidate) => candidate.mime === byId('video-format').value);
-  if (chosen) byId('footer-format').textContent = 'Encoder: ' + chosen.label;
-});
-
-initialize().catch((error) => {
-  setEngineStatus('Initialisierung fehlgeschlagen', false);
-  notify('App-Initialisierung fehlgeschlagen: ' + humanError(error), true);
-});

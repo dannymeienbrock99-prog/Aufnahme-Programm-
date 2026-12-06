@@ -1,78 +1,62 @@
-param(
-  [string]$RuntimeRoot = (Join-Path $env:LOCALAPPDATA 'Programs\CrazyBatto\BattoSuite')
-)
-
+param([string]$RuntimeRoot, [string]$InnoCompiler)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$release = Join-Path $root 'release'
-$payloadRoot = Join-Path $release 'payload'
-$appName = 'Crazy_Batto Capture Studio'
-$appFolder = Join-Path $payloadRoot $appName
-$runtime = Join-Path $appFolder 'runtime'
-$runtimeExe = Join-Path $RuntimeRoot 'Batto 3-in-1.exe'
-$csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-
-if (-not (Test-Path -LiteralPath $runtimeExe -PathType Leaf) -and (Test-Path -LiteralPath 'C:\Users\Batto\AppData\Local\Programs\CrazyBatto\BattoSuite\Batto 3-in-1.exe' -PathType Leaf)) {
-  $RuntimeRoot = 'C:\Users\Batto\AppData\Local\Programs\CrazyBatto\BattoSuite'
-  $runtimeExe = Join-Path $RuntimeRoot 'Batto 3-in-1.exe'
+if (!$RuntimeRoot) { $RuntimeRoot = Join-Path $root 'node_modules\electron\dist' }
+$runtimeExe = Join-Path $RuntimeRoot 'electron.exe'
+if (!(Test-Path -LiteralPath $runtimeExe -PathType Leaf)) { throw 'Electron fehlt. Unter Windows npm install ausführen oder -RuntimeRoot mit einem entpackten Electron-x64-Ordner übergeben.' }
+if (!$InnoCompiler) {
+    $inno = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($inno) { $InnoCompiler = $inno.Source }
+    else {
+        $InnoCompiler = @(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Inno Setup 6\ISCC.exe'
+                          Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    }
 }
-if (-not (Test-Path -LiteralPath $runtimeExe -PathType Leaf)) { throw "Die Electron-Laufzeit fehlt: $runtimeExe" }
-if (-not (Test-Path -LiteralPath (Join-Path $RuntimeRoot 'resources\app.asar') -PathType Leaf)) { throw "Die gefundene Laufzeit ist unvollständig: $RuntimeRoot" }
-if (-not (Test-Path -LiteralPath $csc -PathType Leaf)) { throw 'Der Microsoft-.NET-C#-Compiler fehlt auf diesem Windows-Rechner.' }
-
-New-Item -ItemType Directory -Force -Path $release | Out-Null
-$resolvedRelease = (Resolve-Path -LiteralPath $release).Path
-if (Test-Path -LiteralPath $appFolder) {
-  $resolvedOld = (Resolve-Path -LiteralPath $appFolder).Path
-  if (-not $resolvedOld.StartsWith($resolvedRelease + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Der alte Build-Ordner liegt außerhalb von release.' }
-  Remove-Item -LiteralPath $resolvedOld -Recurse -Force
+if (!$InnoCompiler -or !(Test-Path -LiteralPath $InnoCompiler -PathType Leaf)) { throw 'Inno Setup 6 (ISCC.exe) fehlt.' }
+$csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$release = Join-Path $root 'release\desktop'
+$product = 'Crazy_Batto Capture Studio'
+$payload = Join-Path $release ('payload\' + $product)
+$runtime = Join-Path $payload 'runtime'
+$version = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
+New-Item $release -ItemType Directory -Force | Out-Null
+if (Test-Path -LiteralPath $payload) {
+    $old = (Resolve-Path -LiteralPath $payload).Path
+    $expected = [IO.Path]::GetFullPath((Join-Path $release ('payload\' + $product)))
+    if ($old -ne $expected -or !$old.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Ungültiges Build-Verzeichnis.' }
+    Remove-Item -LiteralPath $old -Recurse -Force
 }
-New-Item -ItemType Directory -Force -Path $runtime | Out-Null
-
-$runtimeFiles = @(
-  'chrome_100_percent.pak', 'chrome_200_percent.pak', 'd3dcompiler_47.dll', 'dxcompiler.dll', 'dxil.dll',
-  'ffmpeg.dll', 'icudtl.dat', 'libEGL.dll', 'libGLESv2.dll', 'resources.pak', 'snapshot_blob.bin',
-  'v8_context_snapshot.bin', 'vk_swiftshader_icd.json', 'vk_swiftshader.dll', 'vulkan-1.dll',
-  'LICENSE.electron.txt', 'LICENSES.chromium.html'
-)
-foreach ($name in $runtimeFiles) {
-  $source = Join-Path $RuntimeRoot $name
-  if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Electron-Komponente fehlt: $source" }
-  Copy-Item -LiteralPath $source -Destination $runtime
+New-Item $runtime -ItemType Directory -Force | Out-Null
+foreach ($file in Get-ChildItem -LiteralPath $RuntimeRoot -File) {
+    if ($file.Name -eq 'electron.exe') { Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $runtime 'CaptureStudioRuntime.exe') }
+    else { Copy-Item -LiteralPath $file.FullName -Destination $runtime }
 }
-Copy-Item -LiteralPath $runtimeExe -Destination (Join-Path $runtime 'CaptureStudioRuntime.exe')
 Copy-Item -LiteralPath (Join-Path $RuntimeRoot 'locales') -Destination $runtime -Recurse
-
 $appRoot = Join-Path $runtime 'resources\app'
-$mainTarget = Join-Path $appRoot 'src\main'
-$rendererTarget = Join-Path $appRoot 'src\renderer'
-$assetsTarget = Join-Path $appRoot 'assets'
-$licensesTarget = Join-Path $appRoot 'LICENSES'
-New-Item -ItemType Directory -Force -Path $mainTarget, $rendererTarget, $assetsTarget, $licensesTarget | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $appFolder 'assets'), (Join-Path $appFolder 'LICENSES') | Out-Null
-Copy-Item -Path (Join-Path $root 'src\main\*') -Destination $mainTarget -Force
-Copy-Item -Path (Join-Path $root 'src\renderer\*') -Destination $rendererTarget -Force
-Copy-Item -Path (Join-Path $root 'assets\*') -Destination $assetsTarget -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $root 'LICENSES\EULA.txt') -Destination $licensesTarget
-Copy-Item -LiteralPath (Join-Path $root 'package.json') -Destination $appRoot
-Copy-Item -Path (Join-Path $root 'assets\*') -Destination (Join-Path $appFolder 'assets') -Recurse -Force
-Copy-Item -Path (Join-Path $root 'LICENSES\*') -Destination (Join-Path $appFolder 'LICENSES') -Force
-
-$entryPoint = Join-Path $appRoot 'src\main\main.cjs'
-$preload = Join-Path $appRoot 'src\main\preload.cjs'
-$html = Join-Path $appRoot 'src\renderer\index.html'
-if (-not (Test-Path -LiteralPath $entryPoint -PathType Leaf) -or -not (Test-Path -LiteralPath $preload -PathType Leaf) -or -not (Test-Path -LiteralPath $html -PathType Leaf)) {
-  throw 'Der PC-Aufnahmecode wurde nicht vollständig in den Runtime-Ordner kopiert.'
+$appFiles = @('src/main/main.cjs','src/main/preload.cjs','src/main/studio-protocol.cjs',
+              'src/renderer/index.html','src/renderer/styles.css','src/renderer/model.js','src/renderer/mixer.js','src/renderer/record.js','src/renderer/app.js',
+              'assets/brand.ico','assets/brand-logo.png','LICENSES/EULA.txt','package.json')
+foreach ($rel in $appFiles) {
+    $dst = Join-Path $appRoot $rel
+    New-Item (Split-Path $dst) -ItemType Directory -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $root $rel) -Destination $dst
 }
-
+New-Item (Join-Path $payload 'assets') -ItemType Directory -Force | Out-Null
 $icon = Join-Path $root 'assets\brand.ico'
-$launcher = Join-Path $appFolder ($appName + '.exe')
+Copy-Item -LiteralPath $icon -Destination (Join-Path $payload 'assets')
+$launcher = Join-Path $payload ($product + '.exe')
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$launcher" "/win32icon:$icon" /reference:System.dll /reference:System.Windows.Forms.dll (Join-Path $root 'scripts\Launcher.cs')
-if ($LASTEXITCODE -ne 0) { throw 'Der Programmstarter konnte nicht erstellt werden.' }
+if ($LASTEXITCODE -ne 0) { throw 'Programmstarter konnte nicht gebaut werden.' }
+Add-Type -AssemblyName System.Drawing
+$img = [Drawing.Image]::FromFile((Join-Path $root 'assets\brand-logo.png'))
+$small = New-Object Drawing.Bitmap 64,64
+$graphics = [Drawing.Graphics]::FromImage($small)
+try {
+    $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $graphics.DrawImage($img,0,0,64,64)
+    $small.Save((Join-Path $release 'TeamAlpha.bmp'),[Drawing.Imaging.ImageFormat]::Bmp)
+} finally { $graphics.Dispose(); $small.Dispose(); $img.Dispose() }
+& $InnoCompiler /Qp "/DReleaseDir=$release" "/DAppVersion=$version" (Join-Path $PSScriptRoot 'installer\Studio.iss')
+if ($LASTEXITCODE -ne 0) { throw 'Windows-Setup konnte nicht gebaut werden.' }
+Write-Output (Join-Path $release ('Crazy_Batto_Capture_Studio_' + $version + '_Setup.exe'))
 
-$setup = Join-Path $release ($appName + '_Setup.exe')
-& $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$setup" "/win32icon:$icon" /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll (Join-Path $root 'scripts\installer\Program.cs')
-if ($LASTEXITCODE -ne 0) { throw 'Der Windows-Installer konnte nicht erstellt werden.' }
-
-Write-Output "Windows-PC-Payload: $appFolder"
-Write-Output "Installer: $setup"

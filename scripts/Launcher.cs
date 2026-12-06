@@ -8,7 +8,7 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Eigenstaendige Windows-PC-Aufnahme")]
 [assembly: AssemblyCompany("Crazy_Batto")]
 [assembly: AssemblyProduct("Crazy_Batto Capture Studio")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 
 internal static class Launcher
 {

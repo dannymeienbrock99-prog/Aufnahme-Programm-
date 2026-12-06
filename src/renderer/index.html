@@ -1,75 +1,108 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'">
   <title>Crazy_Batto Capture Studio</title>
   <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script><script defer src="mixer.js"></script><script defer src="record.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar">
-      <div class="brand"><img src="../../assets/brand-logo.png" alt="Crazy_Batto"><div><strong>CRAZY_BATTO</strong><span>CAPTURE STUDIO</span></div></div>
-      <div class="side-section"><span class="side-label">PC-STUDIO</span><div class="nav-item active"><span class="nav-icon">●</span> Aufnahme</div></div>
-      <div class="engine-card"><span class="engine-mark"></span><div><strong>Eigene Aufnahme</strong><span>OBS wird nicht benötigt</span></div></div>
-      <div class="sidebar-foot"><span class="dot" id="engine-dot"></span><span id="engine-status">Aufnahme bereit</span></div>
-    </aside>
-    <main class="main">
-      <header class="topbar">
-        <div><div class="eyebrow">WINDOWS DESKTOP RECORDER</div><h1>Aufnahmestudio</h1><p>Bildschirm, Spiel und Mikrofon direkt am PC aufnehmen.</p></div>
-        <div class="top-actions"><span class="local-badge"><span></span> LOKAL AUF DEM PC</span><button class="button button-quiet" id="refresh-all">Geräte neu laden</button></div>
-      </header>
-      <section class="workspace">
-        <div class="left-column">
-          <section class="panel preview-panel">
-            <div class="panel-heading"><div><span class="eyebrow">LIVE-BILD</span><h2>Vorschau</h2></div><span class="state-badge" id="preview-state">BEREIT</span></div>
-            <div class="preview-frame">
-              <video id="preview-video" muted autoplay playsinline></video>
-              <div class="preview-empty" id="preview-empty"><div class="preview-icon">▣</div><strong>Dein PC-Aufnahmebild</strong><span>Quelle auswählen und Aufnahme starten.</span></div>
-              <div class="preview-overlay"><span class="rec-pill" id="record-pill"><i></i><b id="record-label">BEREIT</b></span><span class="timer" id="timer">00:00:00</span></div>
-            </div>
-            <div class="preview-footer"><span id="preview-source-label">Keine Aufnahme aktiv</span><span id="preview-size-label">1080 × 1920 · 60 FPS</span></div>
-          </section>
-          <section class="panel record-panel">
-            <div class="record-fields">
-              <div class="field title-field"><label for="record-title">TITEL DER AUFNAHME</label><input id="record-title" maxlength="64" value="Neue Aufnahme" placeholder="z. B. ROG-Setup-Test"></div>
-              <div class="field folder-field"><label>SPEICHERORT</label><div class="folder-control"><span id="output-path">Videos\Crazy_Batto Capture Studio</span><button class="button button-quiet" id="open-folder">Öffnen</button><button class="button button-quiet" id="choose-folder">Ändern</button></div></div>
-            </div>
-            <div class="record-actions"><div class="save-state" id="save-state">Aufnahme wird lokal als Videodatei gespeichert.</div><div class="transport"><button class="button button-record" id="start-record"><i></i> Aufnahme starten</button><button class="button button-quiet" id="pause-record" disabled>Ⅱ Pause</button><button class="button button-stop" id="stop-record" disabled>■ Stop</button></div></div>
-          </section>
-        </div>
-        <div class="right-column">
-          <section class="panel control-panel">
-            <div class="panel-heading"><div><span class="eyebrow">AUFNAHMEQUELLE</span><h2>Bildschirm oder Spiel</h2></div><button class="icon-button" id="refresh-sources" title="Bildschirme und Fenster neu laden">↻</button></div>
-            <label class="field-label" for="source-select">Aufzunehmender Bildschirm oder Fenster</label><select id="source-select"><option value="">Quellen werden gesucht …</option></select>
-            <div class="field-hint" id="source-hint">Wähle deinen Monitor oder das Spielfenster. Die App zeichnet diese Quelle direkt auf.</div>
-          </section>
-          <section class="panel control-panel">
-            <div class="panel-heading"><div><span class="eyebrow">KAMERA & TON</span><h2>Geräte auswählen</h2></div><button class="button button-quiet" id="refresh-devices">Geräte suchen</button></div>
-            <div class="field"><label class="field-label" for="mic-select">Mikrofon</label><select id="mic-select"><option value="">Mikrofon aus</option></select></div>
-            <div class="slider-row"><label for="mic-volume">Mikrofonlautstärke</label><strong id="mic-volume-label">100%</strong></div><input id="mic-volume" class="range" type="range" min="0" max="200" value="100"><div class="field tone-field"><label class="field-label" for="tone-profile">Mikrofon-Klang</label><select id="tone-profile"><option value="natural">Natürlich</option><option value="clear">Klarer</option><option value="warm">Wärmer</option><option value="dark">Dunkler</option></select></div>
-            <div class="field camera-row"><label class="check-line"><input id="camera-enabled" type="checkbox"><span>Webcam als Bild-im-Bild aufnehmen</span></label><select id="camera-select" disabled><option value="">Webcam auswählen</option></select></div>
-            <label class="check-line system-audio"><input id="system-audio" type="checkbox" checked><span>PC-Spiel- und Systemsound aufnehmen</span></label>
-            <p class="field-hint">Mikrofon und Systemsound werden zusammengeführt. Gerätezugriff beginnt erst beim Suchen oder Aufnahmestart.</p>
-          </section>
-          <section class="panel control-panel">
-            <div class="panel-heading"><div><span class="eyebrow">FORMAT & ENCODING</span><h2>Videoeinstellungen</h2></div></div>
-            <div class="settings-grid">
-              <div class="field"><label class="field-label" for="output-mode">Bildformat</label><select id="output-mode"><option value="portrait">TikTok · Hochformat 9:16</option><option value="landscape">Querformat 16:9</option><option value="wide">Ultrawide 32:9</option><option value="custom">Benutzerdefiniert</option></select></div>
-              <div class="field"><label class="field-label" for="fps-select">Bildrate</label><select id="fps-select"><option value="30">30 FPS</option><option value="50">50 FPS</option><option value="60" selected>60 FPS</option></select></div>
-              <div class="field"><label class="field-label" for="output-width">Breite</label><input id="output-width" type="number" min="320" max="4096" value="1080"></div>
-              <div class="field"><label class="field-label" for="output-height">Höhe</label><input id="output-height" type="number" min="320" max="4096" value="1920"></div>
-              <div class="field full-field"><label class="field-label" for="video-format">Verfügbarer Videoencoder</label><select id="video-format"><option>Encoder werden ermittelt …</option></select></div>
-            </div>
-            <div class="engine-note"><span>i</span><p>Die App prüft die in dieser Windows-Version tatsächlich verfügbaren Videoformate. OBS ist nicht beteiligt.</p></div>
-          </section>
+  <header class="top">
+    <img src="/brand.png" alt="Team Alpha" class="brand">
+    <div><small>Crazy_Batto</small><h1>Capture Studio</h1></div>
+    <div class="top-right"><span id="status" role="status">Bereit</span><output id="time">00:00:00</output></div>
+  </header>
+  <main>
+    <aside class="library">
+      <section>
+        <div class="head"><h2>Szenen</h2><button id="scene-add" class="plus" title="Szene hinzufügen" aria-label="Szene hinzufügen">+</button></div>
+        <div id="scenes" class="rows" aria-label="Szenenauswahl"></div>
+        <div class="tools"><button id="scene-name">Umbenennen</button><button id="scene-copy">Duplizieren</button><button id="scene-delete">Löschen</button></div>
+      </section>
+      <section class="source-section">
+        <div class="head"><h2>Quellen</h2><button id="source-add" class="plus" title="Quelle hinzufügen" aria-label="Quelle hinzufügen">+</button></div>
+        <div id="layers" class="rows" aria-label="Quellen von vorne nach hinten"></div>
+        <div id="layer-tools" class="tools">
+          <button id="layer-up" title="Eine Ebene nach vorne">↑ Vor</button>
+          <button id="layer-down" title="Eine Ebene nach hinten">↓ Zurück</button>
+          <button id="layer-delete">Entfernen</button>
         </div>
       </section>
-      <footer class="footer"><span><i class="dot" id="footer-dot"></i><span id="footer-status">PC-Aufnahme bereit</span></span><span id="footer-format">Format wird geprüft</span><span>CRAZY_BATTO CAPTURE STUDIO</span></footer>
-    </main>
-  </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script>
-</body>
-</html>
+    </aside>
+    <section class="editor">
+      <div class="editor-head"><div class="breadcrumbs">Leinwand</div><h2 id="scene-title">Szene 1</h2>
+        <button id="preview" class="gold-outline" aria-pressed="false">Vorschau starten</button></div>
+      <div class="board" id="board">
+        <div id="stage" tabindex="0" aria-label="Leinwand. Quelle mit der Maus verschieben. Pfeiltasten für einzelne Pixel.">
+          <canvas id="canvas" width="1080" height="1920"></canvas>
+          <div id="guides" aria-hidden="true"></div>
+        </div>
+        <div id="empty-stage"><strong>Leere Szene</strong><button id="empty-add">Quelle hinzufügen</button></div>
+      </div>
+      <div class="stage-footer"><span id="dimensions"></span><label><input id="show-guides" type="checkbox" checked> Auswahlrahmen</label></div>
+      <div id="feedback" role="status" aria-live="polite"></div>
+    </section>
+    <aside class="inspector">
+      <section><div class="head"><h2>Eigenschaften</h2></div>
+        <label class="inline">Szenenhintergrund<input id="background" type="color" value="#101114"></label>
+        <div id="no-selection" class="hint">Wähle eine Quelle auf der Leinwand oder in der Liste.</div>
+        <div id="properties" hidden>
+          <label>Quellenname<input id="layer-name" maxlength="120"></label>
+          <div class="checkrow"><label><input type="checkbox" id="layer-visible"> Sichtbar / aktiv</label><label><input type="checkbox" id="layer-lock"> Sperren</label></div>
+          <div id="visual-props">
+            <div class="pair"><label>X · px<input id="pos-x" type="number" step="1"></label><label>Y · px<input id="pos-y" type="number" step="1"></label></div>
+            <div class="pair"><label>Breite · px<input id="size-w" type="number" min="1"></label><label>Höhe · px<input id="size-h" type="number" min="1"></label></div>
+            <div class="tools"><button id="fill">Ganze Leinwand</button><button id="center">Zentrieren</button></div>
+            <label id="fit-row">Einpassung<select id="fit"><option value="contain">Gesamtes Bild zeigen</option><option value="cover">Rahmen ausfüllen</option></select></label>
+            <label class="range">Deckkraft <output id="alpha-value"></output><input id="alpha" type="range" min="0" max="100"></label>
+          </div>
+          <div id="text-props" hidden>
+            <label>Text<textarea id="content" rows="3" maxlength="2000"></textarea></label>
+            <div class="pair"><label>Textfarbe<input type="color" id="ink"></label><label>Schrift · px<input type="number" id="font-size" min="1"></label></div>
+          </div>
+          <div id="audio-props" hidden>
+            <label class="range">Lautstärke <output id="volume-value"></output><input id="volume" type="range" min="0" max="200"></label>
+            <label id="tone-row">Mikrofonklang<select id="tone"><option value="natural">Natürlich</option><option value="clear">Klarer</option><option value="warm">Wärmer</option><option value="dark">Dunkler</option></select></label>
+          </div>
+          <button id="relink">Quelle neu auswählen</button>
+        </div>
+      </section>
+      <details open><summary>Aufnahmeformat</summary><div class="detail-body">
+        <label>Leinwand<select id="format"><option value="portrait">9:16 · TikTok Hochformat</option><option value="landscape">16:9 · Querformat</option><option value="wide">32:9 · Ultrawide</option><option value="custom">Eigene Auflösung</option></select></label>
+        <div class="pair" id="custom-size" hidden><label>Breite · px<input id="width" type="number" min="320" max="7680" step="2"></label><label>Höhe · px<input id="height" type="number" min="320" max="4320" step="2"></label></div>
+        <label>Bildrate<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label>
+        <label>Dateiformat<select id="mime"></select></label>
+      </div></details>
+      <details open><summary>Audiomischer</summary><div class="detail-body">
+        <label class="check"><input type="checkbox" id="system"> Windows-Systemton aufnehmen</label>
+        <label class="range">PC-Lautstärke <output id="sys-value"></output><input id="sys-volume" type="range" min="0" max="200"></label>
+        <label>Mischpegel<meter id="meter" min="0" max="1" value="0"></meter></label>
+      </div></details>
+    </aside>
+  </main>
+  <footer class="transport">
+    <div class="file-fields"><label>Aufnahmetitel<input id="title" maxlength="64" value="Neue Aufnahme"></label>
+      <div class="dest"><span>Speicherort</span><div><button id="folder" title="Speicherort wechseln">Ordner wählen</button><button id="open-folder">Öffnen</button></div></div>
+    </div>
+    <div class="buttons"><button id="record" class="record">● &nbsp; Aufnahme starten</button><button id="pause" disabled>Pause</button><button id="stop" disabled>Stopp</button></div>
+  </footer>
+  <dialog id="scene-dialog"><form id="scene-form"><h2 id="scene-dialog-title">Neue Szene</h2>
+    <label>Name<input id="scene-input" required maxlength="64" autocomplete="off"></label>
+    <div class="actions"><button type="button" class="dismiss">Abbrechen</button><button class="primary" type="submit">Übernehmen</button></div>
+  </form></dialog>
+  <dialog id="source-dialog"><form id="source-form"><h2 id="source-dialog-title">Quelle hinzufügen</h2>
+    <label>Quellentyp<select id="source-type"></select></label>
+    <div id="pick-device"><label id="device-label">Gerät<select id="device"></select></label>
+      <button type="button" id="device-refresh">Liste aktualisieren</button></div>
+    <label id="source-text-wrap" hidden>Text<textarea id="source-text" rows="3" maxlength="2000"></textarea></label>
+    <p id="file-info" class="hint" hidden>Datei im nächsten Schritt auswählen.</p>
+    <p id="source-error" role="status"></p>
+    <div class="actions"><button type="button" class="dismiss">Abbrechen</button><button id="source-ok" class="primary" type="submit">Hinzufügen</button></div>
+  </form></dialog>
+  <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-body"></p>
+    <div class="actions"><button value="cancel" autofocus>Abbrechen</button><button id="confirm-delete" value="delete">Entfernen</button></div>
+  </form></dialog>
+</body></html>
+
