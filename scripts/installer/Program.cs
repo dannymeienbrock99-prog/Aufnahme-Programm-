@@ -11,7 +11,7 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Installationsprogramm")]
 [assembly: AssemblyCompany("Crazy_Batto")]
 [assembly: AssemblyProduct("Crazy_Batto Capture Studio")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 
 internal sealed class SetupForm : Form
 {
@@ -52,7 +52,7 @@ internal sealed class SetupForm : Form
         Label title = MakeLabel(Product, 20F, true, Color.FromArgb(226, 189, 111));
         title.SetBounds(112, 22, 680, 34);
         header.Controls.Add(title);
-        Label subtitle = MakeLabel("Windows-Installation  |  Version 0.1.0", 10F, false, Color.FromArgb(169, 174, 181));
+        Label subtitle = MakeLabel("Windows-Installation  |  Version 0.2.0", 10F, false, Color.FromArgb(169, 174, 181));
         subtitle.SetBounds(114, 59, 680, 22);
         header.Controls.Add(subtitle);
 
@@ -100,8 +100,8 @@ internal sealed class SetupForm : Form
         startMenu = MakeCheck("Startmenü", 252, 570, true);
         launchAfter = MakeCheck("Nach der Installation starten", 435, 570, true);
 
-        Label footer = MakeLabel("Aufnahme und Encoder verwenden OBS Studio. OBS muss separat installiert sein.", 8.5F, false, Color.FromArgb(155, 160, 168));
-        footer.SetBounds(28, 625, 520, 20);
+        Label footer = MakeLabel("Eigenständige PC-Aufnahme. OBS ist nicht erforderlich.", 8.5F, false, Color.FromArgb(155, 160, 168));
+        footer.SetBounds(28, 625, 570, 20);
         Controls.Add(footer);
         install = MakeButton("Installieren", true);
         install.SetBounds(642, 614, 170, 48);
@@ -154,18 +154,26 @@ internal sealed class SetupForm : Form
             dialog.SelectedPath = Directory.Exists(location.Text) ? location.Text : Path.GetDirectoryName(location.Text);
             if (dialog.ShowDialog(this) == DialogResult.OK)
             {
-                string selected = dialog.SelectedPath;
-                string selectedName = Path.GetFileName(selected.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-                location.Text = selectedName.Equals(Product, StringComparison.OrdinalIgnoreCase)
-                    ? selected
-                    : Path.Combine(selected, Product);
+                string selected = Path.GetFullPath(dialog.SelectedPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                location.Text = Path.GetFileName(selected).Equals(Product, StringComparison.OrdinalIgnoreCase) ? selected : Path.Combine(selected, Product);
             }
         }
     }
 
     private void Install(object sender, EventArgs e)
     {
-        string destination = Path.GetFullPath(location.Text.Trim());
+        if (String.IsNullOrWhiteSpace(location.Text))
+        {
+            MessageBox.Show(this, "Bitte wähle einen Installationsordner.", Product, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        string destination;
+        try { destination = Path.GetFullPath(location.Text.Trim()); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Der Installationsordner ist ungültig: " + ex.Message, Product, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
         string source = Path.GetFullPath(payload);
         string sourcePrefix = source.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         string destinationPrefix = destination.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -174,9 +182,12 @@ internal sealed class SetupForm : Form
             MessageBox.Show(this, "Bitte wähle einen gültigen Installationsordner.", Product, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        string appExe = Path.Combine(destination, "Crazy_Batto Capture Studio.exe");
+        string appExe = Path.Combine(destination, Product + ".exe");
         string sourceMain = Path.Combine(source, "runtime", "resources", "app", "src", "main", "main.cjs");
-        if (!File.Exists(Path.Combine(source, "runtime", "CaptureStudioRuntime.exe")) || !File.Exists(sourceMain) || (!File.Exists(appExe) && !File.Exists(Path.Combine(source, "Crazy_Batto Capture Studio.exe"))))
+        if (!File.Exists(Path.Combine(source, "runtime", "CaptureStudioRuntime.exe")) ||
+            !File.Exists(sourceMain) ||
+            !File.Exists(Path.Combine(source, Product + ".exe")) ||
+            !File.Exists(Path.Combine(source, "LICENSES", "EULA.txt")))
         {
             MessageBox.Show(this, "Die Installationsdateien im ZIP sind unvollständig.", Product, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
@@ -186,8 +197,8 @@ internal sealed class SetupForm : Form
             install.Enabled = false;
             Cursor = Cursors.WaitCursor;
             CopyTree(source, destination);
-            string installedMain = Path.Combine(destination, "runtime", "resources", "app", "src", "main", "main.cjs");
-            if (!File.Exists(installedMain)) throw new FileNotFoundException("Die zentrale Programmdatei main.cjs fehlt nach dem Kopieren. Bitte entpacke die ZIP vollständig und starte das Setup erneut.", installedMain);
+            if (!File.Exists(Path.Combine(destination, "runtime", "resources", "app", "src", "main", "main.cjs")) || !File.Exists(appExe))
+                throw new IOException("Die PC-App-Dateien wurden nicht vollständig installiert.");
             string uninstaller = Path.Combine(destination, "Uninstall Crazy_Batto Capture Studio.exe");
             File.Copy(Application.ExecutablePath, uninstaller, true);
             if (desktop.Checked) CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Product + ".lnk"), appExe, destination, Path.Combine(destination, "assets", "brand.ico"));
@@ -201,7 +212,7 @@ internal sealed class SetupForm : Form
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
                 key.SetValue("DisplayName", Product);
-                key.SetValue("DisplayVersion", "0.1.0");
+                key.SetValue("DisplayVersion", "0.2.0");
                 key.SetValue("Publisher", "Crazy_Batto");
                 key.SetValue("InstallLocation", destination);
                 key.SetValue("DisplayIcon", appExe);

@@ -1,50 +1,36 @@
 CRAZY_BATTO CAPTURE STUDIO — NUTZUNGSBEDINGUNGEN
-Entwurf für die Vorabversion 0.1.0
+Windows-PC-Version 0.2.0
 
-Bitte lies diese Bedingungen vor der Installation. Mit „Akzeptieren“ stimmst du
-ihnen für diese Vorabversion zu. Wenn du nicht zustimmst, brich die Installation
-ab und installiere das Programm nicht.
+Bitte lies diese Bedingungen vor der Installation. Wenn du nicht zustimmst,
+brich die Installation ab.
 
-1. Nutzungsrecht
-Crazy_Batto Capture Studio darf auf eigenen oder berechtigt genutzten Geräten
-installiert und für private oder berufliche Aufnahmen verwendet werden. Die
-Weitergabe des Installers oder veränderter Programmteile ist nur zulässig,
-wenn die jeweils geltenden Lizenzen und Rechte eingehalten werden.
+1. Nutzung
+Du darfst das Programm auf Geräten installieren und verwenden, die du besitzt
+oder berechtigt nutzt. Das Programm ist für Bildschirm-, Spiel-, Kamera- und
+Tonaufnahmen am eigenen PC bestimmt.
 
-2. Deine Aufnahmen und Rechte Dritter
-Du entscheidest, welche Kamera-, Mikrofon-, Bildschirm-, Spiel- und
-Medienquellen du aufzeichnest. Du bist dafür verantwortlich, erforderliche
-Einwilligungen einzuholen und Urheberrechte, Persönlichkeitsrechte,
-Plattformbedingungen und geltende Gesetze einzuhalten. Das Programm erteilt
-keine Erlaubnis zur Aufnahme fremder Inhalte.
+2. Aufnahmen und Rechte
+Du wählst selbst aus, welche Bild- und Tonquellen aufgenommen werden. Du bist
+dafür verantwortlich, erforderliche Einwilligungen einzuholen und Urheber-,
+Persönlichkeits- und sonstige Rechte sowie geltende Plattformregeln zu beachten.
 
-3. Zugangsdaten und Streaming
-Stream-Schlüssel und OBS-Zugangsdaten werden, soweit Windows dies unterstützt,
-verschlüsselt im lokalen Benutzerprofil gespeichert. Teile Zugangsdaten nicht
-mit anderen. Ein aktivierter Handy-Link öffnet eine passwortgeschützte
-Verbindung in deinem lokalen Netzwerk; deaktiviere sie nach der Nutzung.
+3. Speicherung und Datenschutz
+Aufnahmen werden im von dir ausgewählten Ordner gespeichert. Diese PC-Version
+lädt Aufnahmen nicht automatisch zu einem Online-Dienst hoch. Bildschirm-,
+Mikrofon- und Kamerazugriff werden erst beim Start der entsprechenden Funktion
+angefordert. Die App speichert die gewählte Aufnahmeeinstellung lokal.
 
-4. Vorabversion
-Diese Version befindet sich in Entwicklung. Funktionen können sich ändern
-oder ausfallen. Prüfe Aufnahme, Ton, Speicherort und Übertragung vor einer
-wichtigen Produktion. Das Programm wird ohne Zusicherung einer bestimmten
-Verfügbarkeit oder Eignung bereitgestellt.
+4. Verfügbarkeit
+Das Programm wird in der vorliegenden Form bereitgestellt. Geräte, Windows-
+Versionen und verfügbare Videoformate können sich unterscheiden. Prüfe vor
+wichtigen Aufnahmen Bild, Ton, Speicherort und Dateiformat.
 
-5. Drittanbieterkomponenten
-OBS Studio, OBS WebSocket, Stream Deck, Kamera-Software, Treiber und weitere
-optionale Komponenten unterliegen ihren eigenen Lizenzen und Bedingungen.
-Dieses Programm behauptet keine offizielle Zugehörigkeit zu OBS, TikTok,
-ASUS, Elgato oder OBSBOT.
+5. Drittanbieterkomponenten und Marken
+Das Programm enthält Electron/Chromium-Laufzeitkomponenten mit eigenen
+Lizenzbedingungen. Crazy_Batto Capture Studio ist kein offizielles Produkt von
+OBS, TikTok, ASUS, NVIDIA, AMD, Elgato oder OBSBOT und wird von diesen nicht
+gesponsert.
 
-6. Datenschutz
-Die Vorabversion überträgt keine Aufnahmen an einen Cloud-Dienst. OBS wird
-standardmäßig nur über 127.0.0.1 angesprochen. Der Handy-Link funktioniert
-nur nach deiner Aktivierung und über eine lokale Netzwerkverbindung.
-Einstellungen und Zugangsdaten werden lokal gespeichert.
-
-7. Beendigung
-Du kannst das Programm jederzeit über Windows deinstallieren. Gespeicherte
-Aufnahmen bleiben an ihrem Speicherort. Einstellungen im Benutzerprofil
-können beim Deinstallieren bestehen bleiben.
-
-Diese Vorlage ist ein Produktentwurf und keine Rechtsberatung.
+6. Deinstallation
+Du kannst das Programm über Windows deinstallieren. Gespeicherte Aufnahmen
+bleiben in ihrem Speicherordner; persönliche Aufnahmen werden nicht gelöscht.

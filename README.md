@@ -1,36 +1,37 @@
 # Crazy_Batto Capture Studio
 
-Windows Aufnahmeoberfläche mit OBS-Anbindung, Android-Fernbedienung und Stream-Deck-Steuerung.
+Eigenständiges Aufnahmeprogramm für Windows-PCs. Es zeichnet den ausgewählten Bildschirm oder ein Spielfenster direkt auf und benötigt weder OBS noch eine OBS-Verbindung.
 
-## Release-Paket
+## Funktionen dieser PC-Version
 
-Das vollständige Windows-Paket wird im GitHub-Actions-Lauf „Build Windows bundle“ als ZIP bereitgestellt. Es enthält Windows-Installer, Android-App, Stream-Deck-Plugin und Quellcode. Der NSIS-Installer enthält die Anwendung vollständig und benötigt keinen separaten Laufzeitordner.
+- Bildschirm- und Fensteraufnahme, auch für Spiele
+- Windows-Systemton und ein ausgewähltes Mikrofon zusammen aufnehmen
+- Mikrofonlautstärke, Klangprofile und einfacher Sprachkompressor
+- Webcam als Bild-im-Bild
+- Hochformat 9:16, Querformat 16:9, Ultrawide oder eigene Abmessungen
+- 30, 50 oder 60 FPS; Aufnahme pausieren, fortsetzen und beenden
+- Titel und Speicherort vor dem Start festlegen
+- Das Programm zeigt Videoformate an, die seine Electron-Laufzeit tatsächlich meldet
+- Installer mit Logo, angezeigten Nutzungsbedingungen und frei wählbarem Installationsordner
 
-Für den Windows-Build auf diesem Rechner:
+Der Videoencoder wird von Electron/Chromium bereitgestellt und automatisch gewählt. Eine manuelle Auswahl von NVIDIA NVENC oder AMD AMF sowie Livestream-Broadcasting sind in dieser PC-Version nicht enthalten.
+
+## Windows-Build
+
+Auf dem vorgesehenen Windows-Rechner:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1
+powershell -ExecutionPolicy Bypass -File scripts/make-release-zip.ps1
 ```
 
-Der lokale Build verwendet den vorhandenen Electron-Laufzeitordner unter `%LOCALAPPDATA%\Programs\CrazyBatto\BattoSuite` und kopiert nur die Electron-Laufzeitdateien sowie die OBS-WebSocket-Abhängigkeiten. `npm start` und `npm run pack:win` sind die Entwicklungswege, wenn die npm-Abhängigkeiten verfügbar sind.
+`build-portable.ps1` verwendet die bereits installierte CrazyBatto Electron-Laufzeit unter `%LOCALAPPDATA%\Programs\CrazyBatto\BattoSuite` und packt sie zusammen mit der App in den Installer-Payload. Die erzeugte ZIP enthält nur das Windows-PC-Programm.
 
-Android-APK aus dem nativen Quellprojekt bauen:
+## Bedienung
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/build-android-apk.ps1
-```
+1. ZIP entpacken und `Crazy_Batto Capture Studio_Setup.exe` öffnen.
+2. Nutzungsbedingungen akzeptieren und den gewünschten Installationsordner wählen.
+3. Bildschirm oder Spielfenster und bei Bedarf Mikrofon, Kamera und Systemsound auswählen.
+4. Aufnahmetitel, Speicherort, Format und FPS festlegen und die Aufnahme starten.
 
-## Benötigte Software
-
-OBS Studio muss installiert sein. Capture Studio startet OBS über die Schaltfläche "OBS starten & verbinden", liest Port und WebSocket-Zugang aus der lokalen OBS-Konfiguration und verbindet sich automatisch erneut. OBS übernimmt Kamera-/Bildschirmaufnahme, Encoder und RTMP-Ausgabe. Für die Handy-Fernbedienung müssen PC und Android-Gerät im selben lokalen Netzwerk sein. Stream Deck benötigt die Elgato Stream Deck Software.
-
-Diese erste Version ist eine OBS-Steueroberfläche und kein eigener Video-Encoder. TikTok wird nicht direkt angemeldet; Streaming erfolgt über die in OBS eingerichtete Ausgabe.
-
-## Projektübersicht
-
-- `src`: Electron-Hauptprozess, OBS-Steuerung, Oberfläche und lokaler Fernzugriff
-- `mobile/android-native`: kompakte Android-Steuerungs-App
-- `mobile`: Expo-Quellprojekt
-- `streamdeck`: Elgato Stream-Deck-Plugin
-- `LICENSES/EULA.txt`: beim Setup angezeigte Nutzungsbedingungen
-- `docs`: Recherche und Funktionsplanung
+Kamera- und Mikrofonzugriff erfolgt erst, wenn die Geräteliste gesucht oder eine Aufnahme gestartet wird. Aufnahmen und Einstellungen bleiben lokal auf dem PC.

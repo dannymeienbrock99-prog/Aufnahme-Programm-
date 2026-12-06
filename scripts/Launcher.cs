@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Crazy_Batto Capture Studio")]
-[assembly: AssemblyDescription("Aufnahme-Steuerung fuer OBS Studio")]
+[assembly: AssemblyDescription("Eigenstaendige Windows-PC-Aufnahme")]
 [assembly: AssemblyCompany("Crazy_Batto")]
 [assembly: AssemblyProduct("Crazy_Batto Capture Studio")]
 [assembly: AssemblyVersion("0.1.0.0")]

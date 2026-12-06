@@ -1,4 +1,4 @@
-name: Build Windows bundle
+name: Build Windows PC program
 
 on:
   push:
@@ -22,34 +22,26 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build Windows installer
         run: npm run pack:win -- --publish never
-      - name: Assemble complete ZIP
+      - name: Package PC-only ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = Get-ChildItem -LiteralPath 'release' -Filter '*.exe' -File | Where-Object { $_.Name -match 'Setup|Installer' -and $_.Name -notmatch '__uninstaller' } | Select-Object -First 1
+          $installer = Get-ChildItem -LiteralPath 'release' -Filter '*Setup*.exe' -File | Select-Object -First 1
           if (-not $installer) { throw 'Windows installer was not produced.' }
-          $staging = Join-Path $env:RUNNER_TEMP 'Crazy_Batto_Capture_Studio_Complete'
+          $staging = Join-Path $env:RUNNER_TEMP 'Crazy_Batto_Capture_Studio_PC'
+          if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
           $pc = Join-Path $staging 'PC'
-          $handy = Join-Path $staging 'Handy'
-          $deck = Join-Path $staging 'Stream-Deck'
-          $source = Join-Path $staging 'Quellcode'
-          New-Item -ItemType Directory -Force -Path $pc,$handy,$deck,$source | Out-Null
+          New-Item -ItemType Directory -Force -Path $pc | Out-Null
           Copy-Item -LiteralPath $installer.FullName -Destination $pc
-          Copy-Item -LiteralPath 'downloads/Crazy_Batto_Capture.apk' -Destination $handy
-          Copy-Item -LiteralPath 'downloads/Crazy_Batto_Capture_Studio.streamDeckPlugin' -Destination $deck
           Copy-Item -LiteralPath 'docs/README-Installieren.txt' -Destination (Join-Path $staging 'README.txt')
-          foreach ($item in @('assets','docs','src','streamdeck','mobile','scripts','LICENSES')) {
-            Copy-Item -LiteralPath $item -Destination (Join-Path $source $item) -Recurse
-          }
-          Copy-Item -LiteralPath 'README.md' -Destination $source
-          Copy-Item -LiteralPath 'package.json' -Destination $source
-          $zip = Join-Path $env:RUNNER_TEMP 'Crazy_Batto_Capture_Studio_Complete.zip'
+          $zip = Join-Path $env:RUNNER_TEMP 'Crazy_Batto_Capture_Studio_PC.zip'
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
           Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $zip -CompressionLevel Optimal
-          if ((Get-Item -LiteralPath $zip).Length -lt 1000000) { throw 'The complete ZIP is unexpectedly small.' }
-      - name: Upload complete ZIP
+          if ((Get-Item -LiteralPath $zip).Length -lt 10000000) { throw 'The Windows PC ZIP is unexpectedly small.' }
+      - name: Upload PC-only ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Crazy_Batto_Capture_Studio_Complete
-          path: ${{ runner.temp }}/Crazy_Batto_Capture_Studio_Complete/**
+          name: Crazy_Batto_Capture_Studio_PC
+          path: ${{ runner.temp }}/Crazy_Batto_Capture_Studio_PC.zip
           if-no-files-found: error
           retention-days: 30

@@ -1,10 +1,12 @@
-CRAZY_BATTO CAPTURE STUDIO — INSTALLATION
+CRAZY_BATTO CAPTURE STUDIO — WINDOWS-PC
 
 1. ZIP vollständig entpacken.
 2. „Crazy_Batto Capture Studio_Setup.exe“ starten.
-3. Nutzungsbedingungen akzeptieren und Installationsordner wählen.
-4. OBS Studio installieren und starten. In Capture Studio auf "OBS starten & verbinden" klicken. Die App liest die lokale OBS-Konfiguration und verbindet sich automatisch erneut.
-5. Für die Handy-Steuerung die APK auf Android installieren, beide Geräte ins gleiche WLAN bringen und in der PC-App den Handy-Link aktivieren.
-6. Für Stream Deck die Datei „Crazy_Batto_Capture_Studio.streamDeckPlugin“ öffnen und die Stream-Deck-Installation bestätigen.
+3. Nutzungsbedingungen lesen und akzeptieren.
+4. Gewünschten Installationsordner auswählen und installieren.
+5. Bildschirm oder Spielfenster wählen und bei Bedarf Mikrofon, Kamera und Systemsound festlegen.
+6. Titel und Speicherort eingeben, Bildformat und FPS einstellen. Aufnahme starten, pausieren oder beenden.
 
-Die PC-App steuert OBS. OBS übernimmt die eigentliche Aufnahme, Kodierung und Streaming-Ausgabe. Die Android-App ist eine Fernbedienung für die PC-App.
+Das Programm zeichnet direkt unter Windows auf. OBS Studio und eine OBS-Verbindung sind nicht erforderlich. Die Aufnahme wird lokal im ausgewählten Ordner gespeichert.
+
+Hinweis: Der enthaltene Electron/Chromium-Encoder wird automatisch verwendet. Welche Dateiformate angeboten werden, hängt von der enthaltenen Laufzeit ab. Eine manuelle NVENC-/AMD-AMF-Auswahl und Livestream-Broadcasting sind in dieser PC-Version nicht enthalten.

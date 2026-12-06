@@ -1,20 +1,16 @@
 {
   "name": "crazy-batto-capture-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Crazy_Batto Capture Studio — lokale Aufnahme- und Streaming-Steuerung",
+  "description": "Eigenständiges Windows-Aufnahmeprogramm für Bildschirm, Spiele, Kamera und Mikrofon; OBS wird nicht benötigt.",
   "main": "src/main/main.cjs",
   "scripts": {
     "start": "electron .",
     "pack:win": "electron-builder --win nsis",
     "pack:portable": "powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
-    "pack:android-native": "powershell -ExecutionPolicy Bypass -File scripts/build-android-apk.ps1",
-    "pack:release-zip": "powershell -ExecutionPolicy Bypass -File scripts/make-release-zip.ps1",
-    "pack:streamdeck": "powershell -ExecutionPolicy Bypass -File scripts/pack-streamdeck.ps1"
+    "pack:release-zip": "powershell -ExecutionPolicy Bypass -File scripts/make-release-zip.ps1"
   },
-  "dependencies": {
-    "obs-websocket-js": "^5.0.6"
-  },
+  "dependencies": {},
   "devDependencies": {
     "electron": "^45.6.1",
     "electron-builder": "^26.0.12"
@@ -24,9 +20,9 @@
     "productName": "Crazy_Batto Capture Studio",
     "directories": { "output": "release" },
     "files": [
-      "src/**/*",
+      "src/main/**/*",
+      "src/renderer/**/*",
       "assets/**/*",
-      "mobile/**/*",
       "LICENSES/EULA.txt",
       "package.json"
     ],
