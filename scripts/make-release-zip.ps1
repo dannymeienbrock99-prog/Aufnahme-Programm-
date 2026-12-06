@@ -4,6 +4,7 @@ $version = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
 $release = Join-Path $root 'release\desktop'
 $setup = Get-Item -LiteralPath (Join-Path $release ('Crazy_Batto_Capture_Studio_' + $version + '_Setup.exe'))
 $target = Join-Path $release ('Crazy_Batto_Capture_Studio_PC_' + $version + '.zip')
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $stream = [IO.File]::Open($target + '.tmp','Create','ReadWrite','None')
 try {
@@ -13,6 +14,7 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $root 'docs\README-Installieren.txt'),'Start.txt') | Out-Null
     } finally { $archive.Dispose() }
 } finally { $stream.Dispose() }
-if (Test-Path -LiteralPath $target) { [IO.File]::Replace($target + '.tmp',$target,$null) } else { [IO.File]::Move($target + '.tmp',$target) }
+if (Test-Path -LiteralPath $target) { Copy-Item -LiteralPath ($target + '.tmp') -Destination $target -Force; Remove-Item -LiteralPath ($target + '.tmp') }
+else { [IO.File]::Move($target + '.tmp',$target) }
 Get-Item -LiteralPath $target | Select-Object Name,Length
 
