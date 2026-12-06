@@ -7,7 +7,7 @@ Windows-Aufnahmestudio mit dem Team-Alpha-Drachen, eigener Live-Vorschau und Sze
 - Szenen anlegen, duplizieren, umbenennen und wechseln, auch während einer laufenden Aufnahme.
 - Monitor, Fenster oder Spiel, Webcam oder Capture-Karte, Mikrofon, Bilder und Banner, Videodateien und Texte als Quellen kombinieren.
 - Quellen mit der Maus platzieren, an den Ecken skalieren, einpassen, überlagern und sperren. Position und Größe lassen sich auch in Pixeln eingeben.
-- 9:16, 16:9, 32:9 und eigene Auflösungen. Kamera-, Mikrofon- und Videoton werden nach den aktiven Quellen gemischt. Windows-Systemton lässt sich für die Aufnahme zuschalten.
+- 9:16, 16:9, 32:9 und eigene Auflösungen. Mikrofone und Tonspuren von Videodateien werden nach den aktiven Quellen gemischt. Windows-Systemton lässt sich für die Aufnahme zuschalten.
 - Titel, Speicherort, Bildrate und verfügbares Videoformat vor dem Start wählen. Pause und Fortsetzen arbeiten in derselben Datei.
 - Das Layout bleibt zwischen Programmstarts erhalten. Medien bleiben an ihrem ursprünglichen Speicherort. Bei fehlenden Medien oder Fenstern lässt sich die Quelle neu verknüpfen.
 

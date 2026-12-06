@@ -38,11 +38,17 @@ jobs:
           foreach ($log in $logs) { Get-Content -LiteralPath $log.FullName -Encoding utf8 }
           if ($p.ExitCode -ne 0 -or $logs.Count -ne 1 -or (Get-Content $logs[0].FullName -Tail 1) -ne 'PASS') { throw ('Szenentest fehlgeschlagen. Exit ' + $p.ExitCode) }
       - name: Pack PC ZIP
-        run: npm run pack:release-zip
+        shell: pwsh
+        run: |
+          npm run pack:release-zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item docs/README-Installieren.txt release/desktop/Start.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Crazy_Batto_Capture_Studio_PC
-          path: release/desktop/*_Setup.exe
+          path: |
+            release/desktop/*_Setup.exe
+            release/desktop/Start.txt
           if-no-files-found: error
           retention-days: 30
 

@@ -1,15 +1,24 @@
 param([string]$RuntimeRoot, [string]$InnoCompiler)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-if (!$RuntimeRoot) { $RuntimeRoot = Join-Path $root 'node_modules\electron\dist' }
+if (!$RuntimeRoot) {
+    $RuntimeRoot = Join-Path $root 'node_modules\electron\dist'
+    if (!(Test-Path -LiteralPath (Join-Path $RuntimeRoot 'electron.exe'))) {
+        $installElectron = Join-Path $root 'node_modules\.bin\install-electron.cmd'
+        if (Test-Path -LiteralPath $installElectron) {
+            & $installElectron
+            if ($LASTEXITCODE -ne 0) { throw 'Electron-Download fehlgeschlagen.' }
+        }
+    }
+}
 $runtimeExe = Join-Path $RuntimeRoot 'electron.exe'
 if (!(Test-Path -LiteralPath $runtimeExe -PathType Leaf)) { throw 'Electron fehlt. Unter Windows npm install ausführen oder -RuntimeRoot mit einem entpackten Electron-x64-Ordner übergeben.' }
 if (!$InnoCompiler) {
     $inno = Get-Command ISCC.exe -ErrorAction SilentlyContinue
     if ($inno) { $InnoCompiler = $inno.Source }
     else {
-        $InnoCompiler = @(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Inno Setup 6\ISCC.exe'
-                          Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        $dirs = @((Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs'), [Environment]::GetFolderPath('ProgramFilesX86'), [Environment]::GetFolderPath('ProgramFiles'))
+        $InnoCompiler = $dirs | ForEach-Object { Get-Item -Path (Join-Path $_ 'Inno Setup*\ISCC.exe') -ErrorAction SilentlyContinue } | Select-Object -First 1 -ExpandProperty FullName
     }
 }
 if (!$InnoCompiler -or !(Test-Path -LiteralPath $InnoCompiler -PathType Leaf)) { throw 'Inno Setup 6 (ISCC.exe) fehlt.' }

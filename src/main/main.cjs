@@ -61,7 +61,8 @@ handle('studio:save', async value => {
 });
 handle('capture:sources', async () => {
   const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 } });
-  return sources.filter(s => s.id !== win.getMediaSourceId()).map(s => ({ id: s.id, name: s.name, displayId: s.display_id }));
+  const self = win.getMediaSourceId?.();
+  return sources.filter(s => s.id !== self).map(s => ({ id: s.id, name: s.name, displayId: s.display_id }));
 });
 handle('studio:media', async type => {
   const extensions = MEDIA_EXT[type];

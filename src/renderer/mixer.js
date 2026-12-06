@@ -118,7 +118,7 @@ window.StudioMixer = (() => {
             ? d.displayId === layer.displayId && d.id.startsWith('screen:')
             : d.id === layer.device && (!layer.sourceName || layer.sourceName === d.name));
           if (!match) throw Error('Die Quelle ist nicht mehr verfügbar. Wähle sie unter Eigenschaften erneut.');
-          constraints = { audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: match.id, maxFrameRate: fps } } };
+          constraints = { audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: match.id, maxFrameRate: 60 } } };
         } else if (['camera', 'mic'].includes(layer.type)) {
           const id = layer.device ? { deviceId: { exact: layer.device } } : {};
           constraints = layer.type === 'camera'
@@ -160,6 +160,9 @@ window.StudioMixer = (() => {
         await Promise.all([...unique].map(async ([k, l]) => {
           try {
             let r = old.get(k);
+            if (r && l.type === 'camera' && !r.ended && live && this.fps !== output.fps) {
+              await r.stream.getVideoTracks()[0].applyConstraints({ frameRate: { ideal: output.fps } });
+            }
             if (!r || r.ended) { r = await this.loadLayer(l, desktops, output.fps); created.push(r); }
             if (live && l.type === 'video') {
               if (!r.gain) this.input(r, this.audio.createMediaElementSource(r.element), false);
