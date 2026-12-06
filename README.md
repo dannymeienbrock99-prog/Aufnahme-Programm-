@@ -1,58 +1,36 @@
 # Crazy_Batto Capture Studio
 
-Crazy_Batto Capture Studio ist der Start eines eigenen Windows-Aufnahmeprogramms mit Crazy_Batto-Oberfläche, lokaler OBS-Steuerung, Handy-Fernbedienung und Stream-Deck-Aktionen.
+Windows Aufnahmeoberfläche mit OBS-Anbindung, Android-Fernbedienung und Stream-Deck-Steuerung.
 
-## Was diese Vorabversion vorbereitet
+## Release-Paket
 
-- Eigenes Studio-Fenster mit Vorschau, Szenen, Quellen und Aufnahmeleiste
-- Hochformat 1080 × 1920, Querformat 1920 × 1080 und Ultrawide-Profil
-- Titel und Zielordner vor dem Aufnahmestart
-- Bildrate und Auswahl für NVIDIA NVENC, AMD AMF, Intel Quick Sync und x264
-- Start, Pause, Fortsetzen und Stop
-- OBS-Quellen für Spiel, Fenster, Monitor, Webcam, Mikrofon, Capture Card/TV, Bild, Video und Browser-Overlay
-- Mikrofonpegel und OBS-Filterkette aus Rauschunterdrückung, Expander, Kompressor und Limiter
-- Banner oder Wasserzeichen mit einstellbarer Breite und Eckposition
-- Benutzerdefiniertes RTMP-Ziel für Broadcasting
-- Android-Quellprojekt mit zeitlich begrenztem lokalen Kopplungscode
-- Stream-Deck-Aktionen für Aufnahme, Live, Mikrofon und Szenenwechsel
-- NSIS-Installer mit auswählbarem Installationsordner und akzeptierbarer EULA
+Die gebauten Android- und Stream-Deck-Dateien liegen zusätzlich einzeln in `downloads`. `scripts/make-release-zip.ps1` bündelt Windows-Setup, Handy-App, Plugin und Quellcode in eine ZIP. Beim Setup kann der Zielordner gewählt und die EULA bestätigt werden.
 
-## Aufnahme-Engine
+Für den Windows-Build auf diesem Rechner:
 
-Diese erste Ausbaustufe steuert eine installierte OBS-Studio-Instanz über deren WebSocket-Server auf 127.0.0.1. Die Oberfläche, Profile, Handyverbindung und Stream-Deck-Anbindung gehören zu Crazy_Batto Capture Studio; Videoaufnahme und Broadcasting laufen vorerst in OBS.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1
+```
 
-OBS und WebSocket 5 müssen installiert und in OBS aktiviert sein. Öffne in OBS Werkzeuge → WebSocket-Servereinstellungen, aktiviere den Server und verwende den Standardport 4455. Falls du dort ein Passwort setzt, trage es in den App-Einstellungen ein. Es wird über Windows safeStorage verschlüsselt gespeichert.
+Der lokale Build verwendet den vorhandenen Electron-Laufzeitordner unter `%LOCALAPPDATA%\Programs\CrazyBatto\BattoSuite` und kopiert nur die Electron-Laufzeitdateien sowie die OBS-WebSocket-Abhängigkeiten. `npm start` und `npm run pack:win` sind die Entwicklungswege, wenn die npm-Abhängigkeiten verfügbar sind.
 
-## Windows starten und Installer bauen
+Android-APK aus dem nativen Quellprojekt bauen:
 
-Voraussetzungen: Windows 10/11, Node.js 24 und OBS Studio.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-android-apk.ps1
+```
 
-1. Wenn du das Original-Logo verwenden willst, lege es unter assets/Logo.webp ab. Das Icon-Skript verwendet es dann für die App, den Installer, das Handy-Projekt und das Stream-Deck-Plugin. Ohne diese Datei wird ein austauschbares schwarz-goldenes Team-Alpha-Logo verwendet.
-2. Im Projektordner npm install ausführen.
-3. npm start startet die Desktop-Oberfläche.
-4. npm run pack:win erzeugt den Windows-x64-NSIS-Installer im Ordner release. Der Installationsassistent zeigt die Nutzungsbedingungen und erlaubt die Wahl des Installationsordners.
+## Benötigte Software
 
-## Stream Deck
+OBS Studio muss separat installiert sein. Capture Studio steuert OBS über obs-websocket auf Port 4455; OBS übernimmt Kamera-/Bildschirmaufnahme, Encoder und RTMP-Ausgabe. Für die Handy-Fernbedienung müssen PC und Android-Gerät im selben lokalen Netzwerk sein. Stream Deck benötigt die Elgato Stream Deck Software.
 
-Nach npm install erzeugt npm run pack:streamdeck ein installierbares Stream-Deck-Paket im Ordner release. Die Aktionstasten rufen die lokale Verbindung auf 127.0.0.1:35631 auf. Die OBSBOT-Webcam-Erweiterung bleibt separat und kann neben diesem Plugin installiert werden.
+Diese erste Version ist eine OBS-Steueroberfläche und kein eigener Video-Encoder. TikTok wird nicht direkt angemeldet; Streaming erfolgt über die in OBS eingerichtete Ausgabe.
 
-## Android-Handy-App
+## Projektübersicht
 
-Der Quellcode liegt in mobile. Installiere zuerst die Abhängigkeiten im Projektordner mit npm install. Wechsle dann in mobile, führe dort npm install aus und starte mit npm start. Für eine interne APK brauchst du ein eingerichtetes Expo-EAS-Konto; im Ordner mobile startest du den Build mit npm run build:android.
-
-Aktiviere Handy-Steuerung am PC. Gib in der Handy-App die angezeigte PC-Adresse und den sechsstelligen Code ein. Der Link funktioniert nur im selben WLAN. Der Code läuft nach fünf Minuten ab; der zufällige Sitzungsschlüssel bleibt nur im Speicher der Desktop- und Handy-App. Beim Ausschalten des PC-Links werden alle Sitzungen widerrufen.
-
-## Entwicklungsstand
-
-Dies ist ein Quellcode-Grundgerüst für die erste Vorabversion. Der Windows-Installer und die APK sind noch nicht gebaut. Die OBS-WebSocket-Aufrufe, der NSIS-Dialog, echte Kameras, RTMP-Ausgabe, Stream-Deck-Hardware und Android-Kopplung müssen auf deinem PC mit OBS, Treibern und den jeweiligen Geräten praktisch geprüft werden.
-
-Die Pitch- und Formantverarbeitung aus BATTO / VOICE STUDIO ist noch nicht in diese App übernommen. Die erste Audio-Filterkette nutzt OBS-Filter. Bis zum DSP-Entscheid kann die vorhandene Voice-Studio-App über VB-CABLE als Mikrofonquelle in OBS laufen.
-
-## Quellen
-
-- Research notes: docs/RESEARCH.md
-- Feature plan: docs/ROADMAP.md
-- Bestehendes OBS-Projekt: https://github.com/dannymeienbrock99-prog/Batto-OBS-Tool
-- Stream-Dock-Projekt: https://github.com/dannymeienbrock99-prog/Crazy_Batto_obs_Tool_Dock
-- Voice-Projekt: https://github.com/dannymeienbrock99-prog/stimme-
-
+- `src`: Electron-Hauptprozess, OBS-Steuerung, Oberfläche und lokaler Fernzugriff
+- `mobile/android-native`: kompakte Android-Steuerungs-App
+- `mobile`: Expo-Quellprojekt
+- `streamdeck`: Elgato Stream-Deck-Plugin
+- `LICENSES/EULA.txt`: beim Setup angezeigte Nutzungsbedingungen
+- `docs`: Recherche und Funktionsplanung

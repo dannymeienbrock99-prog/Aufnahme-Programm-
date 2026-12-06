@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.crazybatto.capturemobile">
+  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <application
+      android:allowBackup="false"
+      android:label="Crazy_Batto Capture"
+      android:icon="@drawable/brand_icon"
+      android:usesCleartextTraffic="true"
+      android:theme="@android:style/Theme.Material.NoActionBar">
+    <activity
+        android:name=".MainActivity"
+        android:configChanges="orientation|screenSize"
+        android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

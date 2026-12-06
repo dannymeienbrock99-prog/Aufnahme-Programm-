@@ -193,7 +193,11 @@ function renderState(data) {
   byId('preview-scene-name').textContent = state.currentScene || 'Keine Szene ausgewählt';
   byId('preview-resolution').textContent = byId('output-width').value + ' × ' + byId('output-height').value;
   byId('preview-fps').textContent = (data.stats && data.stats.activeFps ? Math.round(data.stats.activeFps) : '—') + ' FPS';
-  byId('rec-indicator').classList.toggle('on', state.recording && !state.paused);
+  const recordIndicator = byId('rec-indicator');
+  recordIndicator.classList.toggle('on', state.recording);
+  recordIndicator.classList.toggle('paused', state.paused);
+  byId('rec-label').textContent = state.paused ? 'PAUSIERT' : 'REC';
+  byId('record-timer').textContent = formatElapsed(data.recordStatus && data.recordStatus.outputDuration);
   byId('pause-record').disabled = !state.recording;
   byId('pause-record').textContent = state.paused ? '▶ Fortsetzen' : 'Ⅱ Pause';
   byId('stop-record').disabled = !state.recording;
@@ -203,6 +207,14 @@ function renderState(data) {
   byId('stream-state').textContent = state.streaming ? 'Live' : 'Nicht live';
   byId('footer-stats').textContent = (data.stats && data.stats.activeFps ? Math.round(data.stats.activeFps) + ' FPS' : '— FPS') +
     ' · ' + (data.stats && data.stats.memoryUsage ? Math.round(data.stats.memoryUsage) + ' MB' : '— MB');
+}
+
+function formatElapsed(milliseconds) {
+  const totalSeconds = Math.floor(Math.max(0, Number(milliseconds) || 0) / 1000);
+  const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return hours + ':' + minutes + ':' + seconds;
 }
 
 async function refreshState(withPreview = true) {

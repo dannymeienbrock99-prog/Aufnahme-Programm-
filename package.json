@@ -5,17 +5,19 @@
   "description": "Crazy_Batto Capture Studio — lokale Aufnahme- und Streaming-Steuerung",
   "main": "src/main/main.cjs",
   "scripts": {
-    "start": "node scripts/prepare-icon.cjs && electron .",
-    "pack:win": "node scripts/prepare-icon.cjs && electron-builder --win nsis",
-    "pack:streamdeck": "node scripts/prepare-icon.cjs && powershell -ExecutionPolicy Bypass -File scripts/pack-streamdeck.ps1"
+    "start": "electron .",
+    "pack:win": "electron-builder --win nsis",
+    "pack:portable": "powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
+    "pack:android-native": "powershell -ExecutionPolicy Bypass -File scripts/build-android-apk.ps1",
+    "pack:release-zip": "powershell -ExecutionPolicy Bypass -File scripts/make-release-zip.ps1",
+    "pack:streamdeck": "powershell -ExecutionPolicy Bypass -File scripts/pack-streamdeck.ps1"
   },
   "dependencies": {
     "obs-websocket-js": "^5.0.6"
   },
   "devDependencies": {
     "electron": "^45.6.1",
-    "electron-builder": "^26.0.12",
-    "sharp": "^0.34.5"
+    "electron-builder": "^26.0.12"
   },
   "build": {
     "appId": "de.crazybatto.capturestudio",

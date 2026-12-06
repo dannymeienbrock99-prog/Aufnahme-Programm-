@@ -4,10 +4,9 @@
   "private": true,
   "main": "expo/AppEntry.js",
   "scripts": {
-    "start": "npm run prepare-assets && expo start",
-    "android": "npm run prepare-assets && expo run:android",
-    "prepare-assets": "node ../scripts/prepare-icon.cjs",
-    "build:android": "npm run prepare-assets && eas build --platform android --profile preview"
+    "start": "expo start",
+    "android": "expo run:android",
+    "build:android": "eas build --platform android --profile preview"
   },
   "dependencies": {
     "expo": "~58.0.0",
