@@ -39,6 +39,45 @@ function decryptSecret(value) {
   catch { return ''; }
 }
 
+function readObsServerConfig() {
+  const configPath = path.join(
+    process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'),
+    'obs-studio', 'plugin_config', 'obs-websocket', 'config.json'
+  );
+  try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
+  catch { return null; }
+}
+
+function resolveObsConnection({ port, password } = {}) {
+  const config = readObsServerConfig();
+  const savedPort = Number(preferences.obsPort || 0);
+  const configuredPort = Number(config?.server_port || 0);
+  const resolvedPort = Number(port || (savedPort && savedPort !== 4455 ? savedPort : configuredPort || savedPort || 4455));
+  const storedPassword = decryptSecret(preferences.obsPasswordEncrypted);
+  const configPassword = config?.auth_required ? String(config.server_password || '') : '';
+  return { port: resolvedPort, password: password || storedPassword || configPassword, config };
+}
+
+function findObsExecutable() {
+  const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean);
+  const candidates = roots.map((root) => path.join(root, 'obs-studio', 'bin', '64bit', 'obs64.exe'));
+  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
+}
+
+function formatObsConnectionError(error, config) {
+  const message = String(error?.message || error || '');
+  if (/auth|password|authentication|4009/i.test(message)) {
+    return 'OBS hat das WebSocket-Passwort abgelehnt. Prüfe das Passwort in den OBS-WebSocket-Einstellungen.';
+  }
+  if (config?.server_enabled === false) {
+    return 'Der OBS-WebSocket-Server ist ausgeschaltet. Aktiviere ihn in OBS unter Werkzeuge → WebSocket-Servereinstellungen.';
+  }
+  if (/ECONNREFUSED|ECONNRESET|ETIMEDOUT|connect failed|failed to connect|websocket error/i.test(message)) {
+    return 'OBS Studio läuft noch nicht oder der WebSocket-Port antwortet nicht. Starte OBS; die App verbindet sich automatisch erneut.';
+  }
+  return message || 'OBS WebSocket-Verbindung fehlgeschlagen.';
+}
+
 function getDefaultOutputDirectory() {
   return preferences.outputDirectory || path.join(app.getPath('videos'), 'Crazy_Batto Capture Studio');
 }
@@ -127,17 +166,49 @@ ipcMain.handle('dialog:media', async (_event, kind) => {
 });
 
 ipcMain.handle('obs:connect', async (_event, data = {}) => {
-  const port = Number(data.port || preferences.obsPort || 4455);
+  const resolved = resolveObsConnection(data);
+  const port = resolved.port;
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Ungültiger OBS-WebSocket-Port.');
   if (typeof data.password === 'string' && data.password.length) {
     preferences.obsPasswordEncrypted = encryptSecret(data.password);
     preferences.obsPort = port;
     await writePreferences();
+  } else if (data.port) {
+    preferences.obsPort = port;
+    await writePreferences();
   }
-  const password = typeof data.password === 'string' && data.password.length
-    ? data.password
-    : decryptSecret(preferences.obsPasswordEncrypted);
-  return obs.connect({ port, password });
+  try { return await obs.connect({ port, password: resolved.password }); }
+  catch (error) {
+    obs.lastError = formatObsConnectionError(error, resolved.config);
+    throw new Error(obs.lastError);
+  }
+});
+
+ipcMain.handle('obs:auto-connect', async () => {
+  if (obs.connected) return obs.getState();
+  const resolved = resolveObsConnection();
+  obs.port = resolved.port;
+  if (!Number.isInteger(resolved.port) || resolved.port < 1 || resolved.port > 65535) {
+    obs.lastError = 'Der gespeicherte OBS-WebSocket-Port ist ungültig.';
+    return obs.getState();
+  }
+  if (resolved.config?.server_enabled === false) {
+    obs.lastError = formatObsConnectionError(null, resolved.config);
+    return obs.getState();
+  }
+  try { return await obs.connect({ port: resolved.port, password: resolved.password }); }
+  catch (error) {
+    obs.lastError = formatObsConnectionError(error, resolved.config);
+    return obs.getState();
+  }
+});
+
+ipcMain.handle('obs:launch', async () => {
+  const executable = findObsExecutable();
+  if (!executable) throw new Error('OBS Studio wurde nicht unter „Program Files“ gefunden. Starte OBS bitte manuell.');
+  const launchError = await shell.openPath(executable);
+  if (launchError) throw new Error('OBS konnte nicht gestartet werden: ' + launchError);
+  return { launched: true };
 });
 
 ipcMain.handle('obs:disconnect', () => obs.disconnect());

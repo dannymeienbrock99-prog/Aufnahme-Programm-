@@ -11,7 +11,7 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand-lockup">
-        <img class="brand-image" src="../../assets/brand-mark.svg" alt="Crazy_Batto Capture Studio Logo">
+        <img class="brand-image" src="../../assets/brand-logo.png" alt="Team Alpha Drachenlogo">
         <div>
           <div class="brand-name">CRAZY_BATTO</div>
           <div class="brand-subtitle">CAPTURE STUDIO</div>
@@ -239,11 +239,11 @@
             <div class="field"><label for="obs-port">WebSocket-Port</label><input id="obs-port" type="number" min="1" max="65535" value="4455"></div>
             <div class="field"><label for="obs-password">Passwort</label><input id="obs-password" type="password" placeholder="Optional, falls in OBS gesetzt"></div>
           </div>
-          <div class="settings-actions"><button class="button button-gold" id="settings-connect">OBS verbinden</button><button class="button button-outline" id="settings-disconnect">Trennen</button><span class="helper-text">Aktiviere in OBS: Werkzeuge → WebSocket-Servereinstellungen. Standard-Port: 4455.</span></div>
+          <div class="settings-actions"><button class="button button-gold" id="obs-launch">OBS starten &amp; verbinden</button><button class="button button-outline" id="settings-connect">Jetzt verbinden</button><button class="button button-outline" id="settings-disconnect">Trennen</button></div><div class="obs-connection-help" id="obs-connection-help" role="status" aria-live="polite">OBS wird gesucht. Die Verbindung erfolgt automatisch, sobald OBS läuft.</div>
           <div class="section-divider"></div>
           <div class="field"><label for="save-dir-settings">Standard-Aufnahmeordner</label><div class="inline-field"><input id="save-dir-settings" type="text" readonly><button class="button button-outline" id="choose-dir-settings">Ordner wählen</button></div></div>
         </div>
-        <div class="notice-card"><strong>Keine Cloud-Verbindung</strong><p>OBS wird standardmäßig ausschließlich über 127.0.0.1 angesprochen. Handy-Steuerung ist separat und wird nur nach Aktivierung im lokalen WLAN erreichbar.</p></div>
+        <div class="notice-card"><strong>Automatische lokale Verbindung</strong><p>Das Programm liest Port und WebSocket-Zugang direkt aus deiner lokalen OBS-Konfiguration. Dein Passwort wird weder angezeigt noch ins Internet übertragen. OBS muss installiert und gestartet sein.</p></div>
         <div class="panel osd-card">
           <div class="round-icon">▣</div>
           <span class="panel-kicker">ASUS GPU TWEAK III</span>

@@ -62,19 +62,30 @@ class ObsController {
   async connect({ port, password }) {
     await this.disconnect();
     const client = new OBSWebSocket();
-    await client.connect('ws://127.0.0.1:' + Number(port), password || '', { rpcVersion: 1 });
-    this.client = client;
-    this.connected = true;
-    this.port = Number(port);
-    this.lastError = '';
     client.on('ConnectionClosed', () => {
-      this.connected = false;
-      this.client = null;
+      if (this.client === client) {
+        this.connected = false;
+        this.client = null;
+        this.lastError = 'Die Verbindung zu OBS wurde geschlossen.';
+      }
     });
     client.on('ConnectionError', (error) => { this.lastError = error?.message || 'OBS-Verbindung getrennt.'; });
-    const version = await client.call('GetVersion');
-    this.version = version.obsVersion || version.obsWebSocketVersion || 'Verbunden';
-    return this.getState();
+    this.client = client;
+    this.port = Number(port);
+    try {
+      await client.connect('ws://127.0.0.1:' + this.port, password || '', { rpcVersion: 1 });
+      this.connected = true;
+      this.lastError = '';
+      const version = await client.call('GetVersion');
+      this.version = version.obsVersion || version.obsWebSocketVersion || 'Verbunden';
+      return this.getState();
+    } catch (error) {
+      this.connected = false;
+      if (this.client === client) this.client = null;
+      this.lastError = error?.message || 'OBS WebSocket-Verbindung fehlgeschlagen.';
+      try { await client.disconnect(); } catch {}
+      throw new Error(this.lastError);
+    }
   }
 
   async disconnect() {

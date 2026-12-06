@@ -10,7 +10,9 @@ const state = {
   selectedMic: '',
   mutedMics: new Set(),
   outputDirectory: '',
-  phoneInfo: null
+  phoneInfo: null,
+  obsPort: 4455,
+  obsRetrying: false
 };
 let toastTimer;
 let lastPreviewAt = 0;
@@ -43,9 +45,7 @@ async function act(task, success) {
 }
 
 function chooseLogo() {
-  const probe = new Image();
-  probe.onload = () => document.querySelectorAll('.brand-image').forEach((image) => { image.src = '../../assets/Logo.webp'; });
-  probe.src = '../../assets/Logo.webp';
+  document.querySelectorAll('.brand-image').forEach((image) => { image.src = '../../assets/brand-logo.png'; });
 }
 
 function setPage(name) {
@@ -55,7 +55,7 @@ function setPage(name) {
   byId('page-title').textContent = active ? active.textContent.trim() : 'Studio';
 }
 
-function setConnectionStatus(connected, version) {
+function setConnectionStatus(connected, version, error = '') {
   state.connected = connected;
   const pill = byId('connection-pill');
   const label = connected ? 'OBS verbunden' + (version ? ' · ' + version : '') : 'OBS nicht verbunden';
@@ -72,6 +72,13 @@ function setConnectionStatus(connected, version) {
     ? 'Deine Programmvorschau erscheint hier.'
     : 'Verbinde OBS, um Szenen, Spiel und Kamera hier zu sehen.';
   byId('preview-connect').hidden = connected;
+  const help = byId('obs-connection-help');
+  if (help) {
+    help.textContent = connected
+      ? 'Verbunden mit OBS auf 127.0.0.1:' + state.obsPort + '. Aufnahme und Szenensteuerung sind bereit.'
+      : (error || 'Suche OBS automatisch auf 127.0.0.1:' + state.obsPort + '. Falls OBS geschlossen ist, starte es hier.');
+    help.classList.toggle('error', Boolean(!connected && error && !/startet|suche/i.test(error)));
+  }
 }
 
 function renderScenes() {
@@ -186,7 +193,9 @@ function renderState(data) {
   state.recording = Boolean(data.recording);
   state.paused = Boolean(data.paused);
   state.streaming = Boolean(data.streaming);
-  setConnectionStatus(state.connected, data.version);
+  state.obsPort = Number(data.port || state.obsPort || 4455);
+  setConnectionStatus(state.connected, data.version, data.error || '');
+  if (byId('obs-port') && !state.connected && document.activeElement !== byId('obs-port')) byId('obs-port').value = state.obsPort;
   renderScenes();
   renderSources();
   renderMicSelect();
@@ -341,6 +350,10 @@ document.querySelectorAll('[data-open-page]').forEach((button) => button.addEven
 byId('header-connect').addEventListener('click', () => setPage('settings'));
 byId('preview-connect').addEventListener('click', () => setPage('settings'));
 byId('settings-connect').addEventListener('click', () => act(connectObs));
+byId('obs-launch').addEventListener('click', async () => {
+  const result = await act(() => capture.launchObs(), 'OBS Studio gestartet. Verbindung wird automatisch hergestellt.');
+  if (result) setConnectionStatus(false, '', 'OBS startet. Die App verbindet sich automatisch, sobald der WebSocket bereit ist.');
+});
 byId('settings-disconnect').addEventListener('click', async () => {
   await capture.disconnectObs();
   await refreshState(false);
@@ -566,7 +579,7 @@ byId('phone-disable').addEventListener('click', async () => {
 });
 
 document.querySelectorAll('.brand-image').forEach((image) => {
-  image.addEventListener('error', () => { image.src = '../../assets/brand-mark.svg'; }, { once: true });
+  image.addEventListener('error', () => { image.src = '../../assets/brand-logo.png'; }, { once: true });
 });
 
 async function initialize() {
@@ -580,7 +593,20 @@ async function initialize() {
   setOutputMode('portrait');
   const phone = await capture.getPhoneLink();
   await updatePhoneInfo(phone);
+  const initialState = await capture.autoConnectObs();
+  renderState(initialState);
   await refreshState(false);
-  setInterval(() => refreshState(true).catch(() => {}), 2500);
+  setInterval(async () => {
+    if (state.obsRetrying) return;
+    state.obsRetrying = true;
+    try {
+      if (!state.connected) renderState(await capture.autoConnectObs());
+      await refreshState(state.connected);
+    } catch (error) {
+      if (!state.connected) setConnectionStatus(false, '', error.message || 'OBS-Verbindung fehlgeschlagen.');
+    } finally {
+      state.obsRetrying = false;
+    }
+  }, 3500);
 }
 initialize().catch((error) => notify(error.message || 'Start fehlgeschlagen.', true));

@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('capture', {
   selectFolder: () => ipcRenderer.invoke('dialog:folder'),
   selectMediaFile: (kind) => ipcRenderer.invoke('dialog:media', kind),
   connectObs: (value) => ipcRenderer.invoke('obs:connect', value),
+  autoConnectObs: () => ipcRenderer.invoke('obs:auto-connect'),
+  launchObs: () => ipcRenderer.invoke('obs:launch'),
   disconnectObs: () => ipcRenderer.invoke('obs:disconnect'),
   getObsState: () => ipcRenderer.invoke('obs:state'),
   getPreview: () => ipcRenderer.invoke('obs:preview'),
