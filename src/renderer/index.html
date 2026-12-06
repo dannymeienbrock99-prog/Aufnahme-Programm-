@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; img-src 'self' data: file:; style-src 'self'; script-src 'self'; connect-src 'self'">
+  <title>Crazy_Batto Capture Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-lockup">
+        <img class="brand-image" src="../../assets/brand-mark.svg" alt="Crazy_Batto Capture Studio Logo">
+        <div>
+          <div class="brand-name">CRAZY_BATTO</div>
+          <div class="brand-subtitle">CAPTURE STUDIO</div>
+        </div>
+      </div>
+      <div class="sidebar-label">PRODUKTION</div>
+      <nav class="main-nav" aria-label="Hauptmenü">
+        <button class="nav-item active" data-page="studio"><span class="nav-icon">◈</span> Studio</button>
+        <button class="nav-item" data-page="audio"><span class="nav-icon">♫</span> Audio & Stimme</button>
+        <button class="nav-item" data-page="output"><span class="nav-icon">▣</span> Aufnahme</button>
+        <button class="nav-item" data-page="stream"><span class="nav-icon">◉</span> Broadcasting</button>
+      </nav>
+      <div class="sidebar-label integration-label">VERBINDUNGEN</div>
+      <nav class="main-nav">
+        <button class="nav-item" data-page="mobile"><span class="nav-icon">▯</span> Handy-Steuerung</button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span> Einstellungen</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="engine-card">
+          <span class="status-dot" id="sidebar-dot"></span>
+          <div><strong id="sidebar-connection">OBS getrennt</strong><small>Lokale Aufnahme-Engine</small></div>
+        </div>
+        <div class="version-label">VORABVERSION 0.1.0</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">CRAZY_BATTO · PRODUKTIONSPLATZ</div>
+          <h1 id="page-title">Studio</h1>
+        </div>
+        <div class="top-actions">
+          <div class="connection-pill" id="connection-pill"><span class="status-dot"></span><span>OBS nicht verbunden</span></div>
+          <button class="button button-outline" id="header-connect">OBS verbinden</button>
+        </div>
+      </header>
+
+      <section class="page active" id="page-studio">
+        <div class="studio-toolbar">
+          <div class="profile-select">
+            <label for="canvas-mode">FORMAT</label>
+            <select id="canvas-mode">
+              <option value="portrait">TikTok · Hochformat 9:16</option>
+              <option value="landscape">Standard · Querformat 16:9</option>
+              <option value="wide">Ultrawide · 32:9</option>
+              <option value="custom">Benutzerdefiniert</option>
+            </select>
+          </div>
+          <div class="toolbar-hint"><span class="live-dot"></span> Lokale Vorschau und Steuerung</div>
+          <button class="button button-gold" id="new-scene">＋ Szene</button>
+        </div>
+
+        <div class="studio-grid">
+          <section class="panel preview-panel">
+            <div class="panel-heading">
+              <div><span class="panel-kicker">PROGRAMM-VORSCHAU</span><h2 id="preview-scene-name">Keine Szene ausgewählt</h2></div>
+              <div class="preview-tools"><span class="small-tag" id="preview-resolution">—</span><button class="icon-button" id="refresh-preview" title="Vorschau aktualisieren">↻</button></div>
+            </div>
+            <div class="preview-stage" id="preview-stage">
+              <img id="preview-image" alt="OBS Szenenvorschau">
+              <div class="preview-empty" id="preview-empty">
+                <div class="preview-symbol">◈</div>
+                <strong>Dein Studio wartet auf OBS</strong>
+                <span>Verbinde OBS, um Szenen, Spiel und Kamera hier zu sehen.</span>
+                <button class="button button-outline" id="preview-connect">Jetzt verbinden</button>
+              </div>
+              <div class="preview-overlay"><span class="rec-indicator" id="rec-indicator">● REC</span><span id="preview-fps">— FPS</span></div>
+            </div>
+            <div class="preview-footer"><span id="preview-note">Vorschau wird lokal aus OBS abgerufen.</span><span id="preview-time">BEREIT</span></div>
+          </section>
+
+          <section class="panel scenes-panel">
+            <div class="panel-heading">
+              <div><span class="panel-kicker">SZENEN</span><h2>Dein Ablauf</h2></div>
+              <button class="icon-button" id="scene-refresh" title="Szenen neu laden">↻</button>
+            </div>
+            <div class="scene-list" id="scene-list"><div class="empty-state">Verbinde OBS, um deine Szenen zu laden.</div></div>
+            <div class="section-divider"></div>
+            <div class="panel-heading source-heading">
+              <div><span class="panel-kicker">QUELLEN</span><h2>In dieser Szene</h2></div>
+              <button class="icon-button" id="add-source" title="Quelle hinzufügen">＋</button>
+            </div>
+            <div class="source-list" id="source-list"><div class="empty-state">Kamera, Spiel, Monitor, Bild, Video oder Capture Card hinzufügen.</div></div>
+            <div class="source-actions">
+              <button class="button button-subtle" id="add-watermark">＋ Banner / Wasserzeichen</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="control-grid">
+          <section class="panel mixer-panel">
+            <div class="panel-heading compact-heading">
+              <div><span class="panel-kicker">AUDIO-MIXER</span><h2>Mikrofon & Desktop</h2></div>
+              <button class="text-button" data-open-page="audio">Filter einstellen →</button>
+            </div>
+            <div class="mixer-row">
+              <div class="mixer-icon mic-icon">♫</div>
+              <div class="mixer-info"><strong>Mikrofon</strong><small id="mixer-mic-name">Noch nicht ausgewählt</small></div>
+              <input id="quick-mic-volume" type="range" min="0" max="200" value="100" aria-label="Mikrofonlautstärke">
+              <span class="volume-value" id="quick-mic-value">100%</span>
+              <button class="mute-button" id="quick-mic-mute">Stumm</button>
+            </div>
+            <div class="mixer-row">
+              <div class="mixer-icon desktop-icon">▣</div>
+              <div class="mixer-info"><strong>Desktop-Audio</strong><small>Über OBS-Audiomixer</small></div>
+              <div class="meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="meter-label">OBS</span>
+            </div>
+          </section>
+
+          <section class="panel output-card">
+            <div class="panel-heading compact-heading">
+              <div><span class="panel-kicker">AUFNAHMEPROFIL</span><h2>Bild & Encoder</h2></div>
+              <button class="text-button" data-open-page="output">Ändern →</button>
+            </div>
+            <div class="output-summary">
+              <div><span>AUFLÖSUNG</span><strong id="summary-resolution">1080 × 1920</strong></div>
+              <div><span>BILDRATE</span><strong id="summary-fps">60 FPS</strong></div>
+              <div><span>ENCODER</span><strong id="summary-encoder">OBS-Profil</strong></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="record-bar panel">
+          <div class="record-title-wrap">
+            <label for="record-title">TITEL FÜR DIE AUFNAHME</label>
+            <input id="record-title" type="text" maxlength="64" value="Neue Aufnahme" placeholder="z. B. ROG-Setup-Test">
+          </div>
+          <div class="record-location">
+            <label>SPEICHERORT</label>
+            <button class="path-button" id="choose-output"><span>Ordner wählen</span><strong id="output-path">Videos/Crazy_Batto Capture Studio</strong></button>
+          </div>
+          <div class="record-controls">
+            <button class="record-button" id="start-record"><span class="record-circle"></span> Aufnahme starten</button>
+            <button class="control-button" id="pause-record" disabled>Ⅱ Pause</button>
+            <button class="control-button stop-control" id="stop-record" disabled>■ Stop</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" id="page-audio">
+        <div class="page-intro"><span class="panel-kicker">MIKROFON · FILTER · STIMM-PROFILE</span><h2>Dein Ton, klar abgestimmt.</h2><p>Steuere OBS-Mikrofone und richte eine lokale Filterkette ein. Für Pitch- und Formantverschiebung kann dein BATTO / VOICE STUDIO über VB-CABLE als Mikrofonquelle dienen.</p></div>
+        <div class="audio-page-grid">
+          <section class="panel audio-device-card">
+            <div class="panel-heading"><div><span class="panel-kicker">EINGANG</span><h2>Mikrofon auswählen</h2></div><span class="small-tag" id="audio-device-status">OBS getrennt</span></div>
+            <label class="field-label" for="mic-select">OBS-Audioquelle</label>
+            <select id="mic-select"><option value="">Verbinde OBS, um Audioquellen zu laden</option></select>
+            <div class="slider-line"><label for="mic-volume">Mikrofonpegel</label><strong id="mic-volume-value">100%</strong></div>
+            <input class="wide-slider" id="mic-volume" type="range" min="0" max="200" value="100">
+            <div class="audio-actions"><button class="button button-outline" id="mic-mute">Mikrofon stummschalten</button><button class="button button-gold" id="apply-voice-chain">Klarheits-Filterkette anwenden</button></div>
+            <div class="filter-chips"><span>Rauschunterdrückung</span><span>Expander</span><span>Kompressor</span><span>Limiter</span></div>
+          </section>
+          <section class="panel voice-card">
+            <span class="panel-kicker">BATTO VOICE STUDIO · DEIN VORPROJEKT</span>
+            <h2>Stimmprofile</h2>
+            <div class="voice-presets">
+              <button class="voice-preset active" data-preset="Natürlich"><strong>Natürlich</strong><small>Ausgewogen</small></button>
+              <button class="voice-preset" data-preset="Klar"><strong>Klar</strong><small>Mehr Präsenz</small></button>
+              <button class="voice-preset" data-preset="Warm"><strong>Warm</strong><small>Runder Klang</small></button>
+              <button class="voice-preset" data-preset="Dunkel"><strong>Dunkel</strong><small>Tieferer Eindruck</small></button>
+            </div>
+            <div class="voice-placeholder"><div class="waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>Pitch, Formant und Klangfarbe werden in einer späteren Ausbaustufe direkt verbunden. Bis dahin kann BATTO Voice Studio über VB-CABLE in OBS eingespeist werden.</span></div>
+            <a class="source-link" href="https://github.com/dannymeienbrock99-prog/stimme-">Vorprojekt BATTO / VOICE STUDIO ansehen ↗</a>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="page-output">
+        <div class="page-intro"><span class="panel-kicker">AUFLÖSUNG · FPS · CODEC · SPEICHER</span><h2>Aufnahmeprofil</h2><p>Stelle Hochformat für TikTok oder normale Videoformate ein. Die Werte werden vor dem Start an OBS übergeben.</p></div>
+        <div class="panel settings-panel">
+          <div class="settings-grid">
+            <div class="field"><label for="output-mode">Format</label><select id="output-mode"><option value="portrait">Hochformat 9:16</option><option value="landscape">Querformat 16:9</option><option value="wide">Ultrawide 32:9</option><option value="custom">Benutzerdefiniert</option></select></div>
+            <div class="field"><label for="output-width">Breite</label><input id="output-width" type="number" min="320" max="4096" value="1080"></div>
+            <div class="field"><label for="output-height">Höhe</label><input id="output-height" type="number" min="320" max="4096" value="1920"></div>
+            <div class="field"><label for="output-fps">Bildrate</label><select id="output-fps"><option value="30">30 FPS</option><option value="50">50 FPS</option><option value="60" selected>60 FPS</option><option value="120">120 FPS</option></select></div>
+            <div class="field"><label for="output-encoder">Video-Encoder</label><select id="output-encoder"><option value="current">Aktuelles OBS-Profil</option><option>NVIDIA NVENC H.264</option><option>NVIDIA NVENC HEVC</option><option>NVIDIA NVENC AV1</option><option>AMD AMF H.264</option><option>AMD AMF HEVC</option><option>AMD AMF AV1</option><option>Intel Quick Sync</option><option>Software x264</option></select></div>
+            <div class="field"><label for="output-format">Dateiformat</label><select id="output-format"><option value="mkv">MKV · empfohlen</option><option value="mp4">MP4</option><option value="mov">MOV</option></select></div>
+          </div>
+          <div class="setting-note"><span class="note-icon">i</span><div><strong>Encoder für dein System</strong><p>Mit deiner RTX 5080 ist NVIDIA NVENC eine passende Hardware-Option. AV1 und HEVC bieten moderne Codecs; wähle für maximale Kompatibilität H.264. OBS kann die Aufnahme bei Bedarf remuxen.</p></div></div>
+          <div class="output-actions"><span id="output-apply-note">Das Profil wird beim nächsten Aufnahmestart angewendet.</span><button class="button button-gold" id="apply-output">Profil übernehmen</button></div>
+        </div>
+        <div class="panel settings-panel destination-panel">
+          <div class="panel-heading"><div><span class="panel-kicker">DATEIABLAGE</span><h2>Aufnahmespeicher</h2></div></div>
+          <div class="field"><label for="save-dir">Standardordner</label><div class="inline-field"><input id="save-dir" type="text" readonly><button class="button button-outline" id="choose-output-settings">Ordner wählen</button></div></div>
+          <p class="helper-text">Für jeden Titel erstellt die App einen eigenen Unterordner mit Datum und Uhrzeit. OBS schreibt die Aufnahme in diesen Ordner.</p>
+        </div>
+      </section>
+
+      <section class="page" id="page-stream">
+        <div class="page-intro"><span class="panel-kicker">BROADCASTING · RTMP · LOKALE STEUERUNG</span><h2>Live senden</h2><p>Die Verbindung läuft über OBS und einen RTMP-Server, den du selbst einträgst. TikTok-Zugangsdaten oder Stream-Schlüssel werden nicht über eine inoffizielle TikTok-API abgefragt.</p></div>
+        <div class="stream-grid">
+          <section class="panel settings-panel">
+            <div class="panel-heading"><div><span class="panel-kicker">STREAM-ZIEL</span><h2>Benutzerdefinierter RTMP</h2></div><span class="small-tag" id="stream-state">Nicht live</span></div>
+            <div class="field"><label for="rtmp-server">Server-URL</label><input id="rtmp-server" type="url" placeholder="rtmp://..."></div>
+            <div class="field"><label for="rtmp-key">Stream-Schlüssel</label><input id="rtmp-key" type="password" placeholder="Wird lokal verschlüsselt gespeichert"></div>
+            <div class="stream-actions"><button class="button button-outline" id="save-stream">RTMP-Ziel speichern</button><button class="button button-gold" id="start-stream">Live starten</button><button class="button button-danger" id="stop-stream" disabled>Live beenden</button></div>
+            <p class="helper-text">Der Schlüssel wird nicht in der Oberfläche wieder angezeigt. OBS WebSocket bleibt auf diesem PC; zum Livegehen muss dein TikTok-Konto für RTMP-Streaming freigeschaltet sein.</p>
+          </section>
+          <section class="panel destination-info">
+            <div class="round-icon">◉</div><span class="panel-kicker">AUSGABE</span><h2>Aufnahme und Live gleichzeitig</h2><p>Starte die Aufnahme im Studio und den Stream hier. Beide Ausgaben verwenden das aktuelle OBS-Profil und die dort gewählten Audio- und Encoder-Einstellungen.</p><div class="info-list"><span>● Lokale Datei</span><span>● RTMP-Streaming</span><span>● Szene und Mikrofon gemeinsam</span></div></section>
+        </div>
+      </section>
+
+      <section class="page" id="page-mobile">
+        <div class="page-intro"><span class="panel-kicker">ANDROID · LOKALES NETZWERK · STREAM DECK</span><h2>Dein Handy als Fernbedienung</h2><p>Verbinde dein Smartphone mit demselben WLAN. Der Verbindungscode ist zeitlich begrenzt; nach der Kopplung wird ein zufälliger Sitzungsschlüssel verwendet.</p></div>
+        <div class="phone-grid">
+          <section class="panel settings-panel phone-card">
+            <div class="phone-graphic">▯</div><span class="panel-kicker">LOKALE VERBINDUNG</span><h2 id="phone-status">Handy-Link ausgeschaltet</h2>
+            <div class="phone-addresses" id="phone-addresses">Aktiviere den Link, um Adresse und Code zu erhalten.</div>
+            <div class="pair-code" id="phone-code">— — — — — —</div>
+            <div class="phone-actions"><button class="button button-gold" id="phone-enable">Handy-Link aktivieren</button><button class="button button-outline" id="phone-disable" disabled>Verbindung schließen</button></div>
+            <p class="helper-text">Der PC öffnet den lokalen Fernbedienungs-Port nur während der Aktivierung. Die App überträgt keine Aufnahmen und nutzt keinen Cloud-Server.</p>
+          </section>
+          <section class="panel mobile-preview-card"><div class="phone-mock"><div class="phone-notch"></div><div class="phone-brand">CB CAPTURE</div><div class="phone-screen-title">Studio bereit</div><div class="phone-screen-button">● Aufnahme starten</div><div class="phone-screen-button secondary">Ⅱ Pause</div><div class="phone-screen-button secondary">■ Stop</div><div class="phone-screen-footer">SZENE · MIKROFON · LIVE</div></div><div><span class="panel-kicker">ANDROID-APP</span><h2>Aufnahme steuern, auch vom Sofa.</h2><p>Das Expo-Projekt für Android liegt im Unterordner mobile. Es verbindet sich nur mit dem PC im lokalen Netzwerk.</p></div></section>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-intro"><span class="panel-kicker">LOKALE ENGINE · SICHERHEIT · SPEICHER</span><h2>Einstellungen</h2><p>Die erste Version verbindet deine eigene Oberfläche mit OBS Studio über die lokale WebSocket-Schnittstelle.</p></div>
+        <div class="panel settings-panel">
+          <div class="panel-heading"><div><span class="panel-kicker">OBS STUDIO</span><h2>Lokale Verbindung</h2></div><span class="small-tag" id="settings-connection">Getrennt</span></div>
+          <div class="settings-grid connection-grid">
+            <div class="field"><label>Host</label><input value="127.0.0.1" readonly></div>
+            <div class="field"><label for="obs-port">WebSocket-Port</label><input id="obs-port" type="number" min="1" max="65535" value="4455"></div>
+            <div class="field"><label for="obs-password">Passwort</label><input id="obs-password" type="password" placeholder="Optional, falls in OBS gesetzt"></div>
+          </div>
+          <div class="settings-actions"><button class="button button-gold" id="settings-connect">OBS verbinden</button><button class="button button-outline" id="settings-disconnect">Trennen</button><span class="helper-text">Aktiviere in OBS: Werkzeuge → WebSocket-Servereinstellungen. Standard-Port: 4455.</span></div>
+          <div class="section-divider"></div>
+          <div class="field"><label for="save-dir-settings">Standard-Aufnahmeordner</label><div class="inline-field"><input id="save-dir-settings" type="text" readonly><button class="button button-outline" id="choose-dir-settings">Ordner wählen</button></div></div>
+        </div>
+        <div class="notice-card"><strong>Keine Cloud-Verbindung</strong><p>OBS wird standardmäßig ausschließlich über 127.0.0.1 angesprochen. Handy-Steuerung ist separat und wird nur nach Aktivierung im lokalen WLAN erreichbar.</p></div>
+        <div class="panel osd-card">
+          <div class="round-icon">▣</div>
+          <span class="panel-kicker">ASUS GPU TWEAK III</span>
+          <h2>OSD im Spiel mitaufnehmen</h2>
+          <p>Aktiviere das OSD in GPU Tweak III und nutze in OBS eine Spiel-, Fenster- oder Monitoraufnahme. So wird das eingeblendete OSD mit dem Bild aufgezeichnet. Eine öffentliche ASUS-Schnittstelle für direkte OSD-Steuerung ist in der Recherche nicht dokumentiert.</p>
+          <div class="osd-actions"><a class="source-link" href="https://www.asus.com/campaign/GPU-Tweak-III/us/index.php">GPU Tweak III öffnen ↗</a><button class="button button-outline" id="osd-add-game">Spielquelle zur Szene hinzufügen</button></div>
+        </div>
+      </section>
+
+      <footer class="global-status">
+        <span><i class="status-dot" id="footer-dot"></i><span id="footer-status">Warte auf OBS-Verbindung</span></span>
+        <span id="footer-stats">— FPS &nbsp;·&nbsp; — MB</span>
+        <span class="footer-brand">CRAZY_BATTO CAPTURE STUDIO</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="source-modal" aria-hidden="true">
+    <form class="modal panel" id="source-form">
+      <button type="button" class="modal-close" data-close-modal>×</button>
+      <span class="panel-kicker">SZENE ERWEITERN</span><h2>Quelle hinzufügen</h2>
+      <div class="field"><label for="source-type">Quelle</label><select id="source-type"><option value="game">Spielaufnahme</option><option value="window">Fenster</option><option value="display">Monitor</option><option value="camera">Webcam</option><option value="microphone">Mikrofon</option><option value="captureCard">Capture Card / Fernseher</option><option value="image">Bild</option><option value="media">Video oder Audio</option><option value="browser">Browser-Overlay</option></select></div>
+      <div class="field"><label for="source-name">Anzeigename</label><input id="source-name" value="Neue Quelle" maxlength="64"></div>
+      <div class="field" id="source-device-row" hidden><label for="source-device">Gerät auswählen</label><select id="source-device"><option value="">Geräte werden gesucht …</option></select></div>
+      <div class="field file-field" id="source-file-row"><label>Medien-Datei</label><div class="inline-field"><input id="source-file" readonly placeholder="Keine Datei ausgewählt"><button class="button button-outline" type="button" id="source-file-pick">Datei auswählen</button></div></div>
+      <div class="field" id="source-url-row" hidden><label for="source-url">Browser-URL</label><input id="source-url" type="url" placeholder="https://..."></div>
+      <div class="modal-actions"><button type="button" class="button button-outline" data-close-modal>Abbrechen</button><button class="button button-gold" type="submit">Quelle erstellen</button></div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="watermark-modal" aria-hidden="true">
+    <form class="modal panel" id="watermark-form">
+      <button type="button" class="modal-close" data-close-modal>×</button>
+      <span class="panel-kicker">FREI PLATZIERBAR</span><h2>Banner / Wasserzeichen</h2>
+      <div class="field"><label>Bilddatei</label><div class="inline-field"><input id="watermark-file" readonly placeholder="PNG, JPG oder WebP"><button class="button button-outline" type="button" id="watermark-file-pick">Bild auswählen</button></div></div>
+      <div class="field"><label for="watermark-width">Breite in Pixeln</label><input id="watermark-width" type="number" min="80" max="1400" value="360"></div>
+      <div class="field"><label for="watermark-position">Position</label><select id="watermark-position"><option value="top-left">Oben links</option><option value="top-right">Oben rechts</option><option value="bottom-left">Unten links</option><option value="bottom-right">Unten rechts</option></select></div>
+      <div class="modal-actions"><button type="button" class="button button-outline" data-close-modal>Abbrechen</button><button class="button button-gold" type="submit">Banner hinzufügen</button></div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

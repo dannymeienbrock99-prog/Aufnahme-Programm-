@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Crazy_Batto Capture",
+    "slug": "crazy-batto-capture",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "de.crazybatto.capturemobile",
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0c10",
+        "foregroundImage": "assets/brand-logo.png"
+      }
+    },
+    "extra": {
+      "desktopPort": 35631,
+      "connectionMode": "local-network"
+    }
+  }
+}

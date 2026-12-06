@@ -1,0 +1,83 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.crazybatto.capture",
+  "Name": "Crazy_Batto Capture Studio",
+  "Description": "Aufnahme, Pause, Szene, Mikrofon und Live-Ausgabe steuern",
+  "Author": "Crazy_Batto",
+  "URL": "https://github.com/dannymeienbrock99-prog",
+  "Version": "0.1.0.0",
+  "SDKVersion": 2,
+  "CodePath": "plugin.js",
+  "Nodejs": { "Version": "24" },
+  "Icon": "Images/plugin",
+  "Category": "Crazy_Batto Capture",
+  "CategoryIcon": "Images/plugin",
+  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
+  "Software": { "MinimumVersion": "7.1" },
+  "Actions": [
+    {
+      "UUID": "com.crazybatto.capture.record-start",
+      "Name": "Aufnahme starten",
+      "Tooltip": "Startet die OBS-Aufnahme",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "REC", "FontSize": "14" }],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.crazybatto.capture.record-pause",
+      "Name": "Aufnahme pausieren",
+      "Tooltip": "Pausiert die laufende OBS-Aufnahme",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "PAUSE", "FontSize": "11" }],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.crazybatto.capture.record-resume",
+      "Name": "Aufnahme fortsetzen",
+      "Tooltip": "Setzt eine pausierte Aufnahme fort",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "WEITER", "FontSize": "10" }],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.crazybatto.capture.record-stop",
+      "Name": "Aufnahme stoppen",
+      "Tooltip": "Beendet die OBS-Aufnahme",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "STOP", "FontSize": "12" }],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.crazybatto.capture.stream-start",
+      "Name": "Live starten",
+      "Tooltip": "Startet die OBS-Streamingausgabe",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "LIVE", "FontSize": "13" }],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.crazybatto.capture.stream-stop",
+      "Name": "Live beenden",
+      "Tooltip": "Beendet die OBS-Streamingausgabe",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "ENDE", "FontSize": "11" }],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.crazybatto.capture.mic-toggle",
+      "Name": "Mikrofon stumm",
+      "Tooltip": "Schaltet die erste OBS-Audioquelle stumm oder frei",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "MIC", "FontSize": "13" }],
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "com.crazybatto.capture.scene-next",
+      "Name": "Nächste Szene",
+      "Tooltip": "Wechselt zur nächsten OBS-Programmszene",
+      "Icon": "Images/action",
+      "States": [{ "Image": "Images/action-key", "Title": "SZENE", "FontSize": "10" }],
+      "SupportedInMultiActions": true
+    }
+  ]
+}
