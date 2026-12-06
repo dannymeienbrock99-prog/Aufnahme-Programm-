@@ -21,12 +21,12 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Build Windows installer
-        run: npm run pack:win
+        run: npm run pack:win -- --publish never
       - name: Assemble complete ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = Get-ChildItem -LiteralPath 'release' -Filter '*.exe' -File | Where-Object { $_.Name -match 'Setup|Installer' } | Select-Object -First 1
+          $installer = Get-ChildItem -LiteralPath 'release' -Filter '*.exe' -File | Where-Object { $_.Name -match 'Setup|Installer' -and $_.Name -notmatch '__uninstaller' } | Select-Object -First 1
           if (-not $installer) { throw 'Windows installer was not produced.' }
           $staging = Join-Path $env:RUNNER_TEMP 'Crazy_Batto_Capture_Studio_Complete'
           $pc = Join-Path $staging 'PC'
